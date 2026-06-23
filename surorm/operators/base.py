@@ -1,4 +1,4 @@
-from collections.abc import Iterable
+from collections.abc import Sequence
 
 from ..base import Operator
 from ..types import Expression
@@ -23,7 +23,7 @@ class TwoOperandOperator(Operator):
 
 class MultiOperandOperator(Operator):
     operation: Expression | None = None
-    operands: Iterable[Expression] = []
+    operands: Sequence[Expression] = []
 
     def __init__(self, *operands: Expression, operation: Expression | None = None, **kwargs):
         super().__init__(**kwargs)

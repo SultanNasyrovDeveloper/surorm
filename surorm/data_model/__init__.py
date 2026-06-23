@@ -4,6 +4,7 @@ from typing import Any, ClassVar
 from ..base import DataType
 from ..types import Expression
 from ..utils import render
+from .column import Column
 from .datetime import Datetime
 from .number import Number
 from .object import Object
@@ -89,6 +90,7 @@ class Json(DataType):
 __all__ = [
     'Array',
     'Boolean',
+    'Column',
     'Datetime',
     'Json',
     'Null',
