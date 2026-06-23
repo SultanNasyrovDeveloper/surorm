@@ -1,19 +1,19 @@
-from .base import MultiOperandOperator, TwoOperandOperator
+from .base import TwoOperandOperator
 
 
-class Or(MultiOperandOperator):
-    operation = 'OR'
+class Equals(TwoOperandOperator):
+    operation = '='
 
 
-class And(MultiOperandOperator):
-    operation = 'AND'
+class NotEquals(TwoOperandOperator):
+    operation = '!='
 
 
 class Greater(TwoOperandOperator):
     operation = '>'
 
 
-class GTE(TwoOperandOperator):
+class GreaterOrEqual(TwoOperandOperator):
     operation = '>='
 
 
@@ -21,9 +21,21 @@ class Less(TwoOperandOperator):
     operation = '<'
 
 
-class LTE(TwoOperandOperator):
+class LessOrEqual(TwoOperandOperator):
     operation = '<='
 
 
-class Equals(TwoOperandOperator):
-    operation = '=='
+class Like(TwoOperandOperator):
+    operation = '~'
+
+
+class NotLike(TwoOperandOperator):
+    operation = '!~'
+
+
+class AllEqual(TwoOperandOperator):
+    operation = '*='
+
+
+class AnyEqual(TwoOperandOperator):
+    operation = '?='

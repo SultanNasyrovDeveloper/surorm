@@ -1,9 +1,25 @@
-from .base import MultiOperandOperator
+from .base import TwoOperandOperator
 
 
-class Add(MultiOperandOperator):
+class Add(TwoOperandOperator):
     operation = '+'
 
 
-class Multiple(MultiOperandOperator):
+class Subtract(TwoOperandOperator):
+    operation = '-'
+
+
+class Multiply(TwoOperandOperator):
     operation = '*'
+
+
+class Divide(TwoOperandOperator):
+    operation = '/'
+
+
+class Power(TwoOperandOperator):
+    operation = '**'
+
+
+class Modulo(TwoOperandOperator):
+    operation = '%'

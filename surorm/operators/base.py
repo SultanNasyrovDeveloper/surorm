@@ -32,6 +32,28 @@ class MultiOperandOperator(Operator):
 
     def sql(self) -> str:
         prepared = list(map(render, self.operands))
-        if len(prepared) == 1:
-            return f'{self.operation}{prepared[0]}'
         return f' {self.operation} '.join(prepared)
+
+
+class PrefixUnaryOperator(Operator):
+    operation: str
+    operand: Expression
+
+    def __init__(self, operand: Expression, **kwargs):
+        super().__init__(**kwargs)
+        self.operand = operand
+
+    def sql(self) -> str:
+        return f'{self.operation} {render(self.operand)}'
+
+
+class PostfixOperator(Operator):
+    operation: str
+    operand: Expression
+
+    def __init__(self, operand: Expression, **kwargs):
+        super().__init__(**kwargs)
+        self.operand = operand
+
+    def sql(self) -> str:
+        return f'{render(self.operand)} {self.operation}'
