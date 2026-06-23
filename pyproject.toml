@@ -1,0 +1,25 @@
+[project]
+name = "surorm"
+version = "0.0.1"
+description = ""
+authors = [
+    {name = "Su1tan",email = "46191469+SultanNasyrovDeveloper@users.noreply.github.com"}
+]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+    "surrealdb>=1.0.0",
+]
+
+[project.optional-dependencies]
+test = ["requests>=2.0"]
+
+
+[project.scripts]
+surorm = "surorm.cli:main"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
