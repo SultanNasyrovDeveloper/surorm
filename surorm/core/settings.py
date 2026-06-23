@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from pydantic import BaseModel, Field, SecretStr, field_validator
-from pydantic_settings import SettingsConfigDict
 
 
 class SurrealConfig(BaseModel):
@@ -14,8 +13,6 @@ class SurrealConfig(BaseModel):
     password: SecretStr | None = None
 
     test: SurrealConfig | None = Field(default=None, validate_default=True)
-
-    model_config = SettingsConfigDict(env_nested_delimiter='__', env_file=('.env.local', '.env'))
 
     @field_validator('test', mode='plain')
     @classmethod

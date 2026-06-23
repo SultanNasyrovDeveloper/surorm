@@ -1,7 +1,6 @@
 import contextlib
+import urllib.request
 from time import sleep
-
-from requests import request
 
 from .settings import SurrealConfig
 
@@ -11,17 +10,15 @@ class SurrealConnectionTester:
     RETRIES_SLEEP = 10
 
     def __init__(self, config: SurrealConfig):
-        assert config.driver == 'surreal'
         self.config = config
 
     def test(self) -> bool:
-        # logger.info(f'Testing surreal db connection at {self.config.host}:{self.config.port}...')
         url = f'http://{self.config.host}:{self.config.port}/health'
         try:
-            response = request('get', url)
-        except ConnectionError:
+            with urllib.request.urlopen(url, timeout=5) as response:
+                return response.status == 200
+        except Exception:
             return False
-        return response.status_code == 200
 
     def wait(self) -> bool:
         is_connected = False
