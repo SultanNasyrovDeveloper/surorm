@@ -27,7 +27,20 @@ class DataType(Renderable, metaclass=ABCMeta):
 
 
 class Operator(Renderable):
-    pass
+    def __and__(self, other: 'Operator') -> 'Operator':
+        from surorm.operators.logical import And
+
+        return And(self, other)
+
+    def __or__(self, other: 'Operator') -> 'Operator':
+        from surorm.operators.logical import Or
+
+        return Or(self, other)
+
+    def __invert__(self) -> 'Operator':
+        from surorm.operators.logical import Not
+
+        return Not(self)
 
 
 class Function(Renderable, metaclass=ABCMeta):

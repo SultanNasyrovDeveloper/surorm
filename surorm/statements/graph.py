@@ -73,5 +73,6 @@ class Traverse(Statement):
 
     def _render_columns(self) -> str:
         if self._alias or len(self._columns) > 1:
-            return f'.{{{", ".join(self._columns)}, {self._alias or "connections"}: {render(self._relation)}.@ }}'
+            alias = self._alias or 'connections'
+            return f'.{{{", ".join(self._columns)}, {alias}: {render(self._relation)}.@ }}'
         return f'({self._relation}).{self._columns[0]}'

@@ -1,7 +1,15 @@
 from ..types import Expression
 from .alias import Alias
 from .create import Create
-from .define import *
+from .define import (
+    DefineAnalyzer,
+    DefineDatabase,
+    DefineField,
+    DefineFunction,
+    DefineIndex,
+    DefineNamespace,
+    DefineTable,
+)
 from .delete import Delete
 from .graph import Traverse
 from .info import Info
