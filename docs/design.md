@@ -82,9 +82,13 @@ q = Select(...).from_(User).where(User.age > 18).where(User.name == 'Alice')
 
 `WhereClause` holds a `tuple[Condition, ...]` (ordered, not a set). Conditions are rendered in the order they were added.
 
+> **Current deviation** — `Filterable._where` in `surorm/mixins.py` uses `set()`, which is unordered. Must be fixed to `tuple` when statements are converted to frozen dataclasses in Phase 3.
+
 ### No default RETURN clause (5d)
 
 `Returnable` defaults to **no `RETURN` clause** (`_return = None`). SurrealDB returns the mutated record by default without needing an explicit `RETURN`. Users who want a specific return mode must call `.return_('before')`, `.return_('diff')`, etc. explicitly. `.return_(None)` also explicitly suppresses the clause.
+
+> **Current deviation** — `Returnable.__init__` in `surorm/mixins.py` defaults to `'after'`. Must be changed to `None` when the mixin is reworked in Phase 3.
 
 ### Hard API break — no compatibility shim (5e)
 
@@ -168,37 +172,60 @@ Select((User.name, User.likes.title)).from_(User)
 ### Query Building
 
 ```
-Renderable (ABC)                      # anything with .sql() → str
+Renderable (ABC)                      # surorm/base.py — anything with .sql() → str
 │
-├── ClauseElement (ABC)               # any part of a query (not a full statement)
-│   │
-│   ├── Column                        # field reference: User.name
-│   │   └── Traversal                 # graph path: User.likes.title
-│   │
-│   ├── Literal                       # wrapped Python value: "foo", 42, True
-│   │
-│   ├── Condition (ABC)               # boolean expression
-│   │   ├── BinaryCondition           # User.age > 18
-│   │   └── LogicalCondition          # cond1 & cond2 (AND), cond1 | cond2 (OR)
-│   │
-│   └── Clause (ABC)                  # a named part of a statement
-│       ├── FromClause                # FROM user
-│       ├── WhereClause               # WHERE age > 18 AND name = 'foo'
-│       ├── OrderByClause             # ORDER BY name ASC
-│       ├── LimitClause               # LIMIT 10
-│       ├── StartClause               # START AT 40
-│       └── FetchClause               # FETCH friend, posts
+├── Statement (ABC)                   # surorm/base.py — top-level query builder
+│   ├── Select    (+ Filterable mixin)
+│   ├── Create    (+ Returnable, Overridable mixins)
+│   ├── Update    (+ Returnable, Filterable, Overridable mixins)
+│   ├── Delete    (+ Returnable, Filterable mixins)
+│   ├── Relate
+│   ├── DefineTable
+│   ├── DefineField
+│   ├── DefineIndex
+│   └── Transaction
 │
-└── Statement (ABC)                   # top-level immutable query builder
-    ├── Select
-    ├── Create
-    ├── Update
-    ├── Delete
-    ├── Relate
-    ├── DefineTable
-    ├── DefineField
-    ├── DefineIndex
-    └── Transaction
+├── DataType (ABC)                    # surorm/base.py — type markers (String, Int, …)
+│
+├── Function (ABC)                    # surorm/base.py — SurrealDB built-in functions
+│
+├── Operator (ABC)                    # surorm/base.py — any expression that produces a value
+│   │                                 # has __and__ / __or__ / __invert__ for chaining
+│   ├── TwoOperandOperator            # surorm/operators/base.py — left OP right
+│   │   ├── Equals, NotEquals         # surorm/operators/comparison.py
+│   │   ├── Greater, GreaterOrEqual, Less, LessOrEqual
+│   │   ├── Like, NotLike, AllEqual, AnyEqual
+│   │   ├── In, NotIn                 # surorm/operators/membership.py
+│   │   ├── Contains, ContainsNot, ContainsAll, ContainsAny, ContainsNone
+│   │   ├── Inside, NotInside, AllInside, AnyInside, NoneInside  # surorm/operators/geometry.py
+│   │   ├── Outside, Intersects
+│   │   └── Add, Subtract, Multiply, Divide, Power, Modulo       # surorm/operators/math.py
+│   ├── MultiOperandOperator          # surorm/operators/base.py — op1 OP op2 OP …
+│   │   ├── And                       # surorm/operators/logical.py
+│   │   └── Or
+│   ├── PrefixUnaryOperator           # surorm/operators/base.py — OP operand
+│   │   └── Not                       # surorm/operators/logical.py
+│   └── PostfixOperator               # surorm/operators/base.py — operand OP
+│       ├── IsNone, IsNotNone         # surorm/operators/null.py
+│       └── IsNull, IsNotNull
+│
+├── ClauseElement (ABC)               # surorm/clause/base.py — a named part of a statement
+│   ├── FromClause                    # FROM user / FROM ONLY user
+│   ├── WhereClause                   # WHERE cond1 AND cond2
+│   ├── OrderByClause                 # ORDER BY col ASC|DESC
+│   ├── LimitClause                   # LIMIT n
+│   ├── StartClause                   # START AT n
+│   ├── FetchClause                   # FETCH field, …
+│   ├── ReturnClause                  # RETURN NONE|BEFORE|AFTER|DIFF or specific fields
+│   ├── SetClause                     # SET k = v, …
+│   ├── ContentClause                 # CONTENT { … }
+│   ├── MergeClause                   # MERGE { … }
+│   └── PatchClause                   # PATCH [ … ]
+│
+└── Column                            # surorm/data_model/column.py — field reference
+    (extends Renderable directly; has __eq__, __ne__, __gt__, __ge__, __lt__, __le__,
+     __and__, __or__ — each returns the appropriate Operator subclass)
+    └── Traversal  [NOT YET IMPLEMENTED]   # graph path: ->likes->post.title
 ```
 
 ### ORM Layer
@@ -265,11 +292,16 @@ class Select(Statement):
 ### Operator overloading on Column
 
 ```python
-User.name == 'Alice'   # BinaryCondition(Column('name'), '=', Literal('Alice'))
-User.age > 18          # BinaryCondition(Column('age'), '>', Literal(18))
-cond1 & cond2          # LogicalCondition('AND', [cond1, cond2])
-cond1 | cond2          # LogicalCondition('OR', [cond1, cond2])
+User.name == 'Alice'   # Equals(Column('name'), 'Alice')      → name = 'Alice'
+User.age > 18          # Greater(Column('age'), 18)            → age > 18
+User.age != 0          # NotEquals(Column('age'), 0)           → age != 0
+~cond                  # Not(cond)                             → NOT cond
+cond1 & cond2          # And(cond1, cond2)                     → cond1 AND cond2
+cond1 | cond2          # Or(cond1, cond2)                      → cond1 OR cond2
 ```
+
+`Column.__and__` / `__or__` pass `self` (the Column) as the left operand to `And`/`Or`.
+For chaining two `Operator` results, use `Operator.__and__` / `__or__` instead — both are defined on the `Operator` ABC and return an `And` / `Or` node.
 
 ---
 
