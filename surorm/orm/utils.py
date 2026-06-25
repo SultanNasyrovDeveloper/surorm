@@ -14,13 +14,13 @@ def get_table_name(table: Any) -> str:
 @get_table_name.register(type)
 def _(table: type) -> str:
     if issubclass(table, Table):
-        return table.__table_name__
+        return table.__table__
     raise TypeError(f'Expected Table class, got {table}')
 
 
-@get_table_name.register(type)
+@get_table_name.register(Table)
 def _(table: Table) -> str:
-    return table.__table_name__
+    return table.__table__
 
 
 @get_table_name.register(Renderable)

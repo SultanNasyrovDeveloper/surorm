@@ -14,7 +14,7 @@ from surorm.operators.comparison import (
 
 
 def test_equals_string():
-    assert Equals('name', String('Alice')).sql() == "name = 'Alice'"
+    assert Equals('name', String('Alice')).sql() == 'name = "Alice"'
 
 
 def test_equals_number():
@@ -42,16 +42,16 @@ def test_less_or_equal():
 
 
 def test_like():
-    assert Like('name', String('ali%')).sql() == "name ~ 'ali%'"
+    assert Like('name', String('ali%')).sql() == 'name ~ "ali%"'
 
 
 def test_not_like():
-    assert NotLike('name', String('ali%')).sql() == "name !~ 'ali%'"
+    assert NotLike('name', String('ali%')).sql() == 'name !~ "ali%"'
 
 
 def test_all_equal():
-    assert AllEqual('tags', String('python')).sql() == "tags *= 'python'"
+    assert AllEqual('tags', String('python')).sql() == 'tags *= "python"'
 
 
 def test_any_equal():
-    assert AnyEqual('tags', String('python')).sql() == "tags ?= 'python'"
+    assert AnyEqual('tags', String('python')).sql() == 'tags ?= "python"'

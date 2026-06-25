@@ -7,7 +7,7 @@ from surorm.orm.models import Model
 
 
 class User(Model):
-    __table_name__ = 'user'
+    __table__ = 'user'
     name: Annotated[str, Field(String)]
     age: Annotated[int, Field(Number)]
 

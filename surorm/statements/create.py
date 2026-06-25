@@ -30,7 +30,7 @@ class Create(Statement, Returnable):
         q = ['create']
         if self._only:
             q.append('only')
-        table_name = self._target if isinstance(self._target, str) else self._target.__table_name__
+        table_name = self._target if isinstance(self._target, str) else self._target.__table__
         q.append(table_name)
         q.append(self._data_strategy)
         q.append(self.serialize_data())

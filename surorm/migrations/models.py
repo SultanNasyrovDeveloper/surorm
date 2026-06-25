@@ -6,7 +6,7 @@ from ..orm.models import Model
 
 
 class Migration(Model):
-    __table_name__ = 'migrations'
+    __table__ = 'migrations'
 
     app: str = Field(data_model.String)
     migration: str = Field(data_model.String)
