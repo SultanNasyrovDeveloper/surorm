@@ -1,40 +1,46 @@
-from typing import Self
+from __future__ import annotations
 
-from ..base import Renderable
-from ..mixins import Returnable
+from dataclasses import dataclass, field
+
+from ..base import Statement
+from ..clause.return_ import ReturnClause, ReturnMode
 from ..types import Expression
-from ..utils import render
+from ..utils import frozen_replace, render
 
 
-class Relate(Returnable, Renderable):
-    def __init__(self, name: 'str', *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._relation = name
-        self._from = []
-        self._to = []
+@dataclass(frozen=True, init=False)
+class Relate(Statement):
+    _relation: str = field(default='')
+    _from: tuple = field(default=())
+    _to: tuple = field(default=())
+    _return_clause: ReturnClause | None = field(default=None)
 
-    def from_(self, *from_records: Expression) -> Self:
-        self._from = from_records
-        return self
+    def __init__(self, name: str):
+        object.__setattr__(self, '_relation', name)
+        object.__setattr__(self, '_from', ())
+        object.__setattr__(self, '_to', ())
+        object.__setattr__(self, '_return_clause', None)
 
-    def to(self, *to_records: Expression) -> Self:
-        self._to = to_records
-        return self
+    def __str__(self) -> str:
+        return self.sql()
 
-    def sql(self):
-        q = [
-            'relate',
-            (
-                f'{self._render_relation_records(self._from)}'
-                f'->{self._relation}'
-                f'->{self._render_relation_records(self._to)}'
-            ),
-        ]
-        if return_expr := self.get_return_sql():
-            q.append(return_expr)
-        return ' '.join(q)
+    def from_(self, *records: Expression) -> Relate:
+        return frozen_replace(self, _from=records)
 
-    def _render_relation_records(self, records: list[Expression]) -> str:
+    def to(self, *records: Expression) -> Relate:
+        return frozen_replace(self, _to=records)
+
+    def return_(self, mode: ReturnMode) -> Relate:
+        return frozen_replace(self, _return_clause=ReturnClause(mode))
+
+    def sql(self) -> str:
+        path = f'{self._render_records(self._from)}->{self._relation}->{self._render_records(self._to)}'
+        parts = ['RELATE', path]
+        if self._return_clause:
+            parts.append(self._return_clause.sql())
+        return ' '.join(parts)
+
+    def _render_records(self, records: tuple) -> str:
         if len(records) == 1:
             return render(records[0])
         return f'[{",".join(map(render, records))}]'

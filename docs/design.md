@@ -26,6 +26,9 @@ The design follows SQLAlchemy's expression API philosophy: models and fields are
 
 ---
 
+## Further tasks
+add ability to implement custom fields? Or data types
+
 ## Public API
 
 Consuming projects import from three levels:

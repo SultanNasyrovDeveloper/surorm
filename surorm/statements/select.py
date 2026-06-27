@@ -1,125 +1,74 @@
-from typing import Literal, Self
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Literal
 
 from ..base import Statement
-from ..mixins import Filterable
+from ..clause.fetch import FetchClause
+from ..clause.from_ import FromClause
+from ..clause.limit import LimitClause
+from ..clause.order_by import OrderByClause
+from ..clause.start import StartClause
+from ..clause.where import WhereClause
 from ..orm.models import Table
-from ..orm.utils import get_table_name
-from ..types import Expression
-from ..utils import render
+from ..utils import frozen_replace, render
 
 
-class Select(Statement, Filterable):
-    def __init__(self, *columns: Expression, all_: bool = False, **kwargs):
-        super().__init__(**kwargs)
-        self.target = None
-        self._columns = []
-        self.columns(*columns, all_=all_)
+@dataclass(frozen=True, init=False)
+class Select(Statement):
+    _columns: tuple = field(default=())
+    _from_clause: FromClause | None = field(default=None)
+    _where_clause: WhereClause | None = field(default=None)
+    _order_by_clause: OrderByClause | None = field(default=None)
+    _limit_clause: LimitClause | None = field(default=None)
+    _start_clause: StartClause | None = field(default=None)
+    _fetch_clause: FetchClause | None = field(default=None)
 
-        self._omit = []
-        self._with = []
-        self._where = []
-        self._order_by = []
-        self._order_by_direction = 'asc'
-        self._group_by = []
-        self._group_all = False
-        self._split = []
-        self._limit = 0
-        self._start = 0
-        self._timeout = 0
-        self._fetch = []
-        self._parallel = 1
+    def __init__(self, *columns, all_: bool = False):
+        cols = ('*', *columns) if all_ else columns
+        object.__setattr__(self, '_columns', cols)
+        object.__setattr__(self, '_from_clause', None)
+        object.__setattr__(self, '_where_clause', None)
+        object.__setattr__(self, '_order_by_clause', None)
+        object.__setattr__(self, '_limit_clause', None)
+        object.__setattr__(self, '_start_clause', None)
+        object.__setattr__(self, '_fetch_clause', None)
 
     def __str__(self) -> str:
         return self.sql()
 
-    def from_(self, name: Expression | type[Table], only: bool = False) -> Self:
-        # TODO: Refactor this should be done in sql method not here
-        sql = ['from']
-        if only:
-            sql.append('only')
-        sql.append(
-            get_table_name(name) if isinstance(name, type) and issubclass(name, Table) else render(name)
-        )
-        self.target = ' '.join(sql)
-        return self
+    def from_(self, table: type[Table] | str, only: bool = False) -> Select:
+        name = table.__table__ if isinstance(table, type) and issubclass(table, Table) else str(table)
+        return frozen_replace(self, _from_clause=FromClause(name, only))
 
-    def columns(self, *columns: Expression, all_: bool = False) -> Self:
-        if all_ and not (self._columns[0] == '*' if self._columns else False):
-            if self._columns:
-                self._columns.insert(0, '*')
-            else:
-                self._columns.append('*')
-        existing_columns = set(self._columns)
-        for column in columns:
-            if column not in existing_columns:
-                self._columns.append(column)
-        return self
+    def where(self, *conditions) -> Select:
+        existing = self._where_clause.conditions if self._where_clause else ()
+        return frozen_replace(self, _where_clause=WhereClause(*(existing + conditions)))
 
-    def omit(self, *columns: Expression) -> Self:
-        already_omitted = set(self._omit)
-        for column in columns:
-            if column not in already_omitted:
-                self._omit.append(render(column))
-        return self
+    def limit(self, value: int) -> Select:
+        return frozen_replace(self, _limit_clause=LimitClause(value))
 
-    def start(self, number: int | None) -> Self:
-        self._start = number
-        return self
+    def start(self, value: int) -> Select:
+        return frozen_replace(self, _start_clause=StartClause(value))
 
-    def limit(self, number: int | None) -> Self:
-        self._limit = number
-        return self
+    def fetch(self, *columns) -> Select:
+        return frozen_replace(self, _fetch_clause=FetchClause(*columns))
 
-    def split(self) -> Self:
-        return self
-
-    def with_(self) -> Self:
-        return self
-
-    def fetch(self, *columns: Expression) -> Self:
-        self._fetch = columns
-        return self
-
-    def order_by(self, *columns: str, direction: Literal['asc', 'desc'] = 'asc') -> Self:
-        existing_order_by_columns = set(self._order_by)
-        for column in columns:
-            if column not in existing_order_by_columns:
-                self._order_by.append(column)
-        self._order_by_direction = direction
-        return self
-
-    def group(self, *columns: Expression, all_: bool = True) -> Self:
-        if all_:
-            self._group_all = True
-            self._group_by = []
-        else:
-            self._group_all = False
-            self._group_by = columns
-        return self
+    def order_by(self, *columns, direction: Literal['ASC', 'DESC'] = 'ASC') -> Select:
+        return frozen_replace(self, _order_by_clause=OrderByClause(*columns, direction=direction))
 
     def sql(self) -> str:
-        q = ['select', ', '.join(map(render, self._columns))]
-        if self._omit:
-            q.append('omit')
-            q.append(','.join(self._omit))
-        q.append(self.target)
-
-        if self._fetch:
-            q.append('fetch')
-            q.append(', '.join([render(column) for column in self._fetch]))
-
-        if filter_expression := self.get_filter_sql():
-            q.append(filter_expression)
-
-        if self._group_all or self._group_by:
-            q.append('group all' if self._group_all else f'group by {",".join(self._group_by)}')
-
-        if self._order_by:
-            q.append(f'order by {",".join(self._order_by)} {self._order_by_direction}')
-
-        if self._limit:
-            q.append(f'limit {self._limit}')
-
-        if self._start:
-            q.append(f'start {self._start}')
-        return ' '.join(q)
+        parts = ['SELECT', ', '.join(render(c) for c in self._columns)]
+        if self._from_clause:
+            parts.append(self._from_clause.sql())
+        if self._where_clause:
+            parts.append(self._where_clause.sql())
+        if self._order_by_clause:
+            parts.append(self._order_by_clause.sql())
+        if self._limit_clause:
+            parts.append(self._limit_clause.sql())
+        if self._start_clause:
+            parts.append(self._start_clause.sql())
+        if self._fetch_clause:
+            parts.append(self._fetch_clause.sql())
+        return ' '.join(parts)

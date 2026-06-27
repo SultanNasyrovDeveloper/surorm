@@ -1,73 +1,85 @@
-from typing import Any, Literal, Self
+from __future__ import annotations
 
-from ..base import Renderable
-from ..data_model import Record
-from ..mixins import Filterable, Returnable
+from dataclasses import dataclass, field
+from typing import Any
+
+from ..base import Statement
+from ..clause.content import ContentClause
+from ..clause.merge import MergeClause
+from ..clause.return_ import ReturnClause, ReturnMode
+from ..clause.set import SetClause
+from ..clause.where import WhereClause
 from ..orm.models import Table
-from ..orm.serializer import Serializer
-from ..orm.utils import get_table_name
-from ..types import Expression
-from ..utils import render
+from ..utils import frozen_replace
 
 
-class Update(Filterable, Returnable, Renderable):
-    def __init__(self, target: Expression | type[Table], only: bool = False, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.target = target
-        self.only = only
-        self.strategy: Literal['set', 'content', 'merge', 'patch'] = 'set'
-        self.data = {}
-        self._patch = {}
-        self._timeout = None
+@dataclass(frozen=True, init=False)
+class Update(Statement):
+    _target: str | type[Table] = field(default=None)
+    _only: bool = field(default=False)
+    _set_clause: SetClause | None = field(default=None)
+    _content_clause: ContentClause | None = field(default=None)
+    _merge_clause: MergeClause | None = field(default=None)
+    _where_clause: WhereClause | None = field(default=None)
+    _return_clause: ReturnClause | None = field(default=None)
 
-    def set(self, **set_expressions: Any) -> Self:
-        self.strategy = 'set'
-        self.data = set_expressions
-        return self
+    def __init__(self, target: str | type[Table], only: bool = False):
+        object.__setattr__(self, '_target', target)
+        object.__setattr__(self, '_only', only)
+        object.__setattr__(self, '_set_clause', None)
+        object.__setattr__(self, '_content_clause', None)
+        object.__setattr__(self, '_merge_clause', None)
+        object.__setattr__(self, '_where_clause', None)
+        object.__setattr__(self, '_return_clause', None)
 
-    def content(self, update_content: dict) -> Self:
-        self.strategy = 'content'
-        self.data = update_content
-        return self
+    def __str__(self) -> str:
+        return self.sql()
 
-    def merge(self, merge_content: dict | Expression) -> Self:
-        self.strategy = 'merge'
-        self.data = merge_content
-        return self
+    def set(self, **field_values: Any) -> Update:
+        return frozen_replace(
+            self,
+            _set_clause=SetClause(field_values, target=self._target),
+            _content_clause=None,
+            _merge_clause=None,
+        )
 
-    def patch(self, patch_content: dict) -> Self:
-        raise NotImplementedError
+    def content(self, data: dict) -> Update:
+        return frozen_replace(
+            self,
+            _content_clause=ContentClause(data, target=self._target),
+            _set_clause=None,
+            _merge_clause=None,
+        )
 
-    def sql(self):
-        q = ['update']
-        if self.only:
-            q.append('only')
-        q.append(self.get_update_target())
-        q.append(self.strategy)
-        q.append(self.serialize_data())
-        if return_expr := self.get_return_sql():
-            q.append(return_expr)
-        return ' '.join(q)
+    def merge(self, data: dict) -> Update:
+        return frozen_replace(
+            self,
+            _merge_clause=MergeClause(data, target=self._target),
+            _set_clause=None,
+            _content_clause=None,
+        )
 
-    def get_update_target(self) -> str:
-        if isinstance(self.target, type) and issubclass(self.target, Table):
-            return get_table_name(self.target)
-        return render(self.target)
+    def where(self, *conditions) -> Update:
+        existing = self._where_clause.conditions if self._where_clause else ()
+        return frozen_replace(self, _where_clause=WhereClause(*(existing + conditions)))
 
-    def serialize_data(self) -> str:
-        # TODO: Refactor when serializer and orm implemented
-        if isinstance(self.target, (int, float, str)):
-            return str(self.data)
-        table = None
-        if isinstance(self.target, Record):
-            if isinstance(self.target, (int, float, str)):
-                return str(self.data)
-            if issubclass(self.target.table, Table):
-                table = self.target.table
-        if isinstance(self.target, type) and issubclass(self.target, Table):
-            table = self.target
-        if table:
-            serializer_class = type('DataSerializer', (Serializer,), {'model': table})
-            serializer = serializer_class()
-            return serializer.serialize(self.data, self.strategy)
-        return str(self.data)
+    def return_(self, mode: ReturnMode) -> Update:
+        return frozen_replace(self, _return_clause=ReturnClause(mode))
+
+    def sql(self) -> str:
+        parts = ['UPDATE']
+        if self._only:
+            parts.append('ONLY')
+        table_name = self._target if isinstance(self._target, str) else self._target.__table__
+        parts.append(table_name)
+        if self._set_clause:
+            parts.append(self._set_clause.sql())
+        elif self._content_clause:
+            parts.append(self._content_clause.sql())
+        elif self._merge_clause:
+            parts.append(self._merge_clause.sql())
+        if self._where_clause:
+            parts.append(self._where_clause.sql())
+        if self._return_clause:
+            parts.append(self._return_clause.sql())
+        return ' '.join(parts)

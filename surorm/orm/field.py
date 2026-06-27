@@ -8,7 +8,7 @@ def Field(type_: type[DataType], *args, **kwargs) -> FieldInfo:  # noqa: N802
     user_json_schema_extra = kwargs.pop('json_schema_extra', {})
     json_schema_extra = {
         **user_json_schema_extra,
-        'surreal_type': type_.name,
+        'surreal_type': type_,
     }
 
     return BaseField(*args, json_schema_extra=json_schema_extra, **kwargs)

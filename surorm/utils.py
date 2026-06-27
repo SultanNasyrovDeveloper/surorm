@@ -1,5 +1,18 @@
+import dataclasses
+
 from .base import Renderable
 from .types import Expression
+
+
+def frozen_replace(obj, **changes):
+    """Like dataclasses.replace() but works with classes that have a custom __init__.
+    Constructs the new instance via object.__new__ to bypass __init__ entirely.
+    """
+    new = object.__new__(type(obj))
+    for f in dataclasses.fields(obj):
+        value = changes.get(f.name, getattr(obj, f.name))
+        object.__setattr__(new, f.name, value)
+    return new
 
 
 def render(value: Expression) -> str:
@@ -7,17 +20,18 @@ def render(value: Expression) -> str:
 
 
 def render_value(value: object) -> str:
+    from .data_model import Boolean, Null, Number, String
+
     if isinstance(value, Renderable):
         return value.sql()
     if value is None:
-        return 'null'
-    if isinstance(value, bool):
-        return 'true' if value else 'false'
+        return Null().sql()
+    if isinstance(value, bool):  # must precede int — bool is a subclass of int
+        return Boolean(value).sql()
     if isinstance(value, (int, float)):
-        return str(value)
+        return Number(value).sql()
     if isinstance(value, str):
-        escaped = value.replace('\\', '\\\\').replace('"', '\\"')
-        return f'"{escaped}"'
+        return String(value).sql()
     if isinstance(value, (list, tuple)):
         return f'[{", ".join(render_value(v) for v in value)}]'
     if isinstance(value, dict):

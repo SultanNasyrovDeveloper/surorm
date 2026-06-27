@@ -3,7 +3,6 @@ from typing import Any, ClassVar
 
 from ..base import DataType
 from ..types import Expression
-from ..utils import render
 from .column import Column
 from .datetime import Datetime
 from .number import Number
@@ -53,7 +52,9 @@ class Array[InnerType: Any](DataType):
         self.length = length
 
     def sql(self) -> str:
-        return f'[{",".join(map(render, self.values))}]'
+        from ..utils import render_value
+
+        return f'[{",".join(render_value(v) for v in self.values)}]'
 
 
 class Sequence[InnerType: Any](DataType):
@@ -66,7 +67,9 @@ class Sequence[InnerType: Any](DataType):
         self.length = length
 
     def sql(self) -> str:
-        return f'[{",".join(map(render, self.values))}]'
+        from ..utils import render_value
+
+        return f'[{", ".join(render_value(v) for v in self.values)}]'
 
     def __add__(self, other: Expression) -> Expression:
         if isinstance(other, Sequence):

@@ -1,3 +1,4 @@
+from surorm.data_model.column import Column
 from surorm.operators.geometry import (
     AllInside,
     AnyInside,
@@ -10,28 +11,28 @@ from surorm.operators.geometry import (
 
 
 def test_inside():
-    assert Inside('location', 'europe').sql() == 'location INSIDE europe'
+    assert Inside(Column('location'), Column('europe')).sql() == 'location INSIDE europe'
 
 
 def test_not_inside():
-    assert NotInside('location', 'europe').sql() == 'location NOTINSIDE europe'
+    assert NotInside(Column('location'), Column('europe')).sql() == 'location NOTINSIDE europe'
 
 
 def test_all_inside():
-    assert AllInside('locations', 'europe').sql() == 'locations ALLINSIDE europe'
+    assert AllInside(Column('locations'), Column('europe')).sql() == 'locations ALLINSIDE europe'
 
 
 def test_any_inside():
-    assert AnyInside('locations', 'europe').sql() == 'locations ANYINSIDE europe'
+    assert AnyInside(Column('locations'), Column('europe')).sql() == 'locations ANYINSIDE europe'
 
 
 def test_none_inside():
-    assert NoneInside('locations', 'europe').sql() == 'locations NONEINSIDE europe'
+    assert NoneInside(Column('locations'), Column('europe')).sql() == 'locations NONEINSIDE europe'
 
 
 def test_outside():
-    assert Outside('location', 'europe').sql() == 'location OUTSIDE europe'
+    assert Outside(Column('location'), Column('europe')).sql() == 'location OUTSIDE europe'
 
 
 def test_intersects():
-    assert Intersects('region', 'europe').sql() == 'region INTERSECTS europe'
+    assert Intersects(Column('region'), Column('europe')).sql() == 'region INTERSECTS europe'

@@ -2,7 +2,7 @@ from collections.abc import Sequence
 
 from ..base import Operator
 from ..types import Expression
-from ..utils import render
+from ..utils import render, render_value
 
 
 class TwoOperandOperator(Operator):
@@ -18,7 +18,7 @@ class TwoOperandOperator(Operator):
 
     def sql(self) -> str:
         assert self.operation, 'Could not determine operation for this operator. Nothing provided.'
-        return f'{render(self.left_operand)} {render(self.operation)} {render(self.right_operand)}'
+        return f'{render(self.left_operand)} {render(self.operation)} {render_value(self.right_operand)}'
 
 
 class MultiOperandOperator(Operator):

@@ -1,5 +1,4 @@
 from ..base import DataType
-from ..types import RecordDataSetMode
 
 
 class Object(DataType):
@@ -9,5 +8,8 @@ class Object(DataType):
         super().__init__(*args, **kwargs)
         self._value = value
 
-    def sql(self, mode: RecordDataSetMode = 'values'):
-        return str(self._value)
+    def sql(self) -> str:
+        from ..utils import render_value
+
+        items = ', '.join(f'{k}: {render_value(v)}' for k, v in self._value.items())
+        return f'{{ {items} }}'
