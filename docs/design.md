@@ -41,8 +41,8 @@ from surorm import Model, Relation, Field, Record, Session
 from surorm.statements import Select, Create, Update, Delete, Relate
 from surorm.statements import DefineTable, DefineField, DefineIndex
 
-# SurrealDB data types
-from surorm.types import String, Int, Float, Datetime, Duration, Array, Option
+# SurrealDB data data_model
+from surorm.data_model import String, Int, Float, Datetime, Duration, Array, Option
 
 # Migrations
 from surorm.migrations import MigrationOperation, PerformMigrationCommand
@@ -106,14 +106,15 @@ Fields use Python's `Annotated` form — the SurrealDB type is metadata attached
 ```python
 from typing import Annotated
 from surorm import Model, Field
-from surorm.types import String, Int, Datetime
+from surorm.data_model import String, Int, Datetime
+
 
 class User(Model):
-    __table__ = "user"
+  __table__ = "user"
 
-    name: Annotated[str, Field(String)]
-    age: Annotated[int, Field(Int)]
-    created_at: Annotated[datetime, Field(Datetime)]
+  name: Annotated[str, Field(String)]
+  age: Annotated[int, Field(Int)]
+  created_at: Annotated[datetime, Field(Datetime)]
 ```
 
 Reusable alias pattern:
@@ -134,14 +135,15 @@ Relations are separate from models — they are not declared as fields on the so
 
 ```python
 from surorm import Relation, Record, Field
-from surorm.types import Datetime
+from surorm.data_model import Datetime
+
 
 class Likes(Relation):
-    __table__ = "likes"
+  __table__ = "likes"
 
-    in_: Annotated[User, Record(User)] = Field(alias="in")
-    out: Annotated[Post, Record(Post)]
-    created_at: Annotated[datetime, Field(Datetime)]
+  in_: Annotated[User, Record(User)] = Field(alias="in")
+  out: Annotated[Post, Record(Post)]
+  created_at: Annotated[datetime, Field(Datetime)]
 ```
 
 - `Record(Model)` is a type annotation marker for record links (see Resolved Design Decisions §5b). It is not `RecordID`.

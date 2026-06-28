@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from surorm.data_model.column import Column
+from surorm.orm.column import Column
 from surorm.orm.models import Model
 
 

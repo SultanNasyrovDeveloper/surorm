@@ -19,11 +19,30 @@ class Statement(Renderable, metaclass=ABCMeta):
 
 class DataType(Renderable, metaclass=ABCMeta):
     name: str
-    cast: bool = False
 
-    def __init__(self, cast: bool = False, *args, **kwargs):
-        super().__init__(**kwargs)
-        self.cast = cast
+    @classmethod
+    @abstractmethod
+    def to_surreal(cls, value) -> str:
+        """Convert a Python value to a SurrealQL literal string."""
+
+    @classmethod
+    @abstractmethod
+    def to_python(cls, raw):
+        """Convert a raw SurrealDB response value to a Python type."""
+
+    @classmethod
+    def validate(cls, value):
+        """Validate and coerce. Raises ValueError on failure. Default: identity."""
+        return value
+
+    def sql(self) -> str:
+        return type(self).to_surreal(self)
+
+    @classmethod
+    def __get_pydantic_core_schema__(cls, source_type, handler):
+        from pydantic_core import core_schema
+
+        return core_schema.no_info_plain_validator_function(cls.to_python)
 
 
 class Operator(Renderable):

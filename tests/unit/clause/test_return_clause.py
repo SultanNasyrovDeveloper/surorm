@@ -1,5 +1,5 @@
 from surorm.clause import ReturnClause
-from surorm.data_model import Column
+from surorm.orm.column import Column
 
 
 def test_return_none():

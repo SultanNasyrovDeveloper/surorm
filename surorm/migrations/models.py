@@ -1,13 +1,10 @@
-from datetime import datetime
-
-from .. import data_model
-from ..orm.field import Field
+from ..data_model import Datetime, String
 from ..orm.models import Model
 
 
 class Migration(Model):
     __table__ = 'migrations'
 
-    app: str = Field(data_model.String)
-    migration: str = Field(data_model.String)
-    applied_at: datetime = Field(data_model.Datetime)
+    app: String
+    migration: String
+    applied_at: Datetime

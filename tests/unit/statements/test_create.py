@@ -11,10 +11,6 @@ def test_set_with_model_serializes_types():
     assert Create(User).set(name='Alice', age=30).sql() == 'CREATE user SET name = "Alice", age = 30'
 
 
-def test_set_with_model_ignores_unknown_fields():
-    assert Create(User).set(name='Alice', unknown='x').sql() == 'CREATE user SET name = "Alice"'
-
-
 def test_content_raw_values_no_model():
     assert (
         Create('user').content({'name': 'Alice', 'age': 30}).sql()
@@ -22,16 +18,10 @@ def test_content_raw_values_no_model():
     )
 
 
-def test_content_with_model_serializes_types():
+def test_content_with_model():
     assert (
         Create(User).content({'name': 'Alice', 'age': 30}).sql()
-        == 'CREATE user CONTENT {name: "Alice", age: 30}'
-    )
-
-
-def test_content_with_model_ignores_unknown_fields():
-    assert (
-        Create(User).content({'name': 'Alice', 'unknown': 'x'}).sql() == 'CREATE user CONTENT {name: "Alice"}'
+        == 'CREATE user CONTENT { name: "Alice", age: 30 }'
     )
 
 

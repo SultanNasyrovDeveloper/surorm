@@ -1,5 +1,5 @@
 from surorm.clause import OrderByClause
-from surorm.data_model import Column
+from surorm.orm.column import Column
 
 
 def test_order_by_single_field_default_asc():

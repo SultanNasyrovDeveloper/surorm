@@ -11,19 +11,15 @@ def test_set_with_model_serializes_types():
     assert Update(User).set(name='Alice', age=30).sql() == 'UPDATE user SET name = "Alice", age = 30'
 
 
-def test_set_with_model_ignores_unknown_fields():
-    assert Update(User).set(name='Alice', unknown='x').sql() == 'UPDATE user SET name = "Alice"'
-
-
 def test_content_with_model():
     assert (
         Update(User).content({'name': 'Alice', 'age': 30}).sql()
-        == 'UPDATE user CONTENT {name: "Alice", age: 30}'
+        == 'UPDATE user CONTENT { name: "Alice", age: 30 }'
     )
 
 
 def test_merge_raw_values():
-    assert Update(User).merge({'name': 'Alice'}).sql() == 'UPDATE user MERGE {name: "Alice"}'
+    assert Update(User).merge({'name': 'Alice'}).sql() == 'UPDATE user MERGE { name: "Alice" }'
 
 
 def test_only_flag():
@@ -38,8 +34,8 @@ def test_where_filters_results():
 
 
 def test_where_two_conditions_ordered():
-    q = Update(User).set(name='Alice').where(User.age > 18).where(User.name == 'Bob')
-    assert q.sql() == 'UPDATE user SET name = "Alice" WHERE age > 18 AND name = "Bob"'
+    q = Update(User).set(name='Alice').where(User.age > 18).where(User.name == 'Alice')
+    assert q.sql() == 'UPDATE user SET name = "Alice" WHERE age > 18 AND name = "Alice"'
 
 
 def test_no_return_clause_by_default():

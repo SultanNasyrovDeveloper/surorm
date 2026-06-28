@@ -1,7 +1,7 @@
 import importlib.util
 from pathlib import Path
 
-from ..orm.managers import Manager
+from ..orm.session import Session
 from ..statements.create import Create
 from ..statements.define import DefineField, DefineTable
 from ..statements.delete import Delete
@@ -12,8 +12,8 @@ from .operations import MigrationOperation
 
 
 class PerformMigrationCommand:
-    def __init__(self, session: Manager, base_path: str | Path):
-        self.session: Manager = session
+    def __init__(self, session: Session, base_path: str | Path):
+        self.session: Session = session
         self.base_path: Path = base_path if isinstance(base_path, Path) else Path(base_path)
 
     # ------------------------------------------------------------------
@@ -35,7 +35,7 @@ class PerformMigrationCommand:
                 if await self._is_migration_applied(migration_app, migration_name):
                     continue
                 query = Transaction().perform(*[operation.query for operation in operations])
-                await self.session.query(query.sql())
+                await self.session.raw_query(query.sql())
                 await self._record_migration(migration_app, migration_name)
 
     async def downgrade(self, app: str | None = None, migration_number: str | None = None):
@@ -46,7 +46,6 @@ class PerformMigrationCommand:
         for migration_app, app_migrations in migrations.items():
             if app and app != migration_app:
                 continue
-            # Apply downgrades in reverse migration order
             for migration_name, operations in reversed(app_migrations):
                 migration_file_number, _ = migration_name.split('_', 1)
                 if migration_number and migration_number != migration_file_number:
@@ -56,7 +55,7 @@ class PerformMigrationCommand:
                 reverse_ops = [op.reverse for op in operations if op.reverse is not None]
                 if reverse_ops:
                     query = Transaction().perform(*reverse_ops)
-                    await self.session.query(query.sql())
+                    await self.session.raw_query(query.sql())
                 await self._remove_migration_record(migration_app, migration_name)
 
     # ------------------------------------------------------------------
@@ -99,34 +98,27 @@ class PerformMigrationCommand:
     # ------------------------------------------------------------------
 
     async def _ensure_history_table(self):
-        """Create migration_history table and fields if they do not exist."""
         query = Transaction().perform(
             DefineTable(Migration).schemafull(True).if_not_exists(True),
             DefineField('app', 'string').on(Migration).if_not_exists(True),
             DefineField('migration', 'string').on(Migration).if_not_exists(True),
             (DefineField('applied_at', 'datetime').on(Migration).if_not_exists(True).default('time::now()')),
         )
-        await self.session.query(query.sql())
+        await self.session.raw_query(query.sql())
 
     async def _is_migration_applied(self, app: str, migration_name: str) -> bool:
-        """Return True if the given migration is recorded in migration_history."""
-        result = await self.session.query(
+        result = await self.session.raw_query(
             Select('id').from_(Migration).where('app = $app AND migration = $migration').limit(1),
             {'app': app, 'migration': migration_name},
         )
-        if result is None:
-            return False
-        if isinstance(result, list):
-            return len(result) > 0
-        return bool(result)
+        records = result.dicts()
+        return bool(records)
 
     async def _record_migration(self, app: str, migration_name: str):
-        """Insert a record into migration_history after a successful upgrade."""
-        await self.session.query(Create(Migration).set(app=app, migration=migration_name))
+        await self.session.raw_query(Create(Migration).set(app=app, migration=migration_name))
 
     async def _remove_migration_record(self, app: str, migration_name: str):
-        """Delete the history record for a migration after a successful downgrade."""
-        await self.session.query(
+        await self.session.raw_query(
             Delete(Migration).where('app = $app AND migration = $migration'),
             {'app': app, 'migration': migration_name},
         )

@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-from typing import Any, ClassVar
+import typing
+from typing import Any, ClassVar, Optional, get_args
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, PrivateAttr
 from pydantic._internal._model_construction import ModelMetaclass
 
-from ..base import DataType
-from .descriptors import FieldDescriptor
+from ..base import Renderable
+from ..data_model import RecordID
 
-_RELATION_REGISTRY: dict[type, dict[str, type | None]] = {}
+_RELATION_REGISTRY: list[type] = []
+_SNAPSHOT_EXCLUDE = frozenset({'id'})
 
 
 class ModelMeta(ModelMetaclass):
@@ -25,35 +27,83 @@ class ModelMeta(ModelMetaclass):
         for field_name in own_annotations:
             if field_name not in cls.model_fields:
                 continue
+            from .descriptors import FieldDescriptor
+
             descriptor = FieldDescriptor()
             descriptor.name = field_name
             setattr(cls, field_name, descriptor)
 
-        surreal_fields: dict[str, type[DataType]] = {}
-        for field_name, field_info in cls.model_fields.items():
-            extra = getattr(field_info, 'json_schema_extra', None) or {}
-            surreal_type = extra.get('surreal_type')
-            if isinstance(surreal_type, type) and issubclass(surreal_type, DataType):
-                surreal_fields[field_name] = surreal_type
-        cls.__surreal_fields__ = surreal_fields
+        cls.__surreal_fields__ = {
+            name: annotation for name, annotation in own_annotations.items() if name in cls.model_fields
+        }
 
         if any(getattr(b, '_is_relation_class', False) for b in bases):
-            _RELATION_REGISTRY[cls] = {'in_': None, 'out': None}
-            # TODO(traversal): resolve in_/out types from Record(Model) metadata
+            _RELATION_REGISTRY.append(cls)
 
         return cls
 
-    # TODO(traversal): implement __getattr__ to resolve User.likes → Traversal
+    def __getattr__(cls, name: str):
+        for R in _RELATION_REGISTRY:
+            if getattr(R, '__table__', None) != name:
+                continue
+            try:
+                hints = typing.get_type_hints(R)
+            except Exception:
+                continue
+            in_args = get_args(hints.get('in_', None))
+            if not in_args or in_args[0] is not cls:
+                continue
+            out_args = get_args(hints.get('out', None))
+            if not out_args:
+                continue
+            target = out_args[0]
+            from .traversal import Traversal
+
+            return Traversal(source=cls, relation=R, target=target)
+        raise AttributeError(f"type object '{cls.__name__}' has no attribute '{name}'")
 
 
-class Table(BaseModel, metaclass=ModelMeta):
+class EmbeddedModel(BaseModel, metaclass=ModelMeta):
+    """Typed nested document stored inline. No table, no id, no dirty tracking."""
+
+    def sql(self) -> str:
+        from ..utils import render_value
+
+        items = ', '.join(f'{k}: {render_value(v)}' for k, v in self.model_dump().items())
+        return f'{{ {items} }}'
+
+
+# Register EmbeddedModel as a Renderable so render_value() calls .sql() on it.
+Renderable.register(EmbeddedModel)
+
+
+class Model(BaseModel, metaclass=ModelMeta):
     __table__: ClassVar[str]
-    __surreal_fields__: ClassVar[dict[str, type[DataType]]]
+    __surreal_fields__: ClassVar[dict]
+
+    model_config = ConfigDict(validate_assignment=True)
+
+    id: Optional[RecordID] = None
+
+    _original: dict = PrivateAttr(default_factory=dict)
+
+    def model_post_init(self, __context: Any) -> None:
+        self._original = self.model_dump(exclude=_SNAPSHOT_EXCLUDE)
+
+    def changed_fields(self) -> dict:
+        current = self.model_dump(exclude=_SNAPSHOT_EXCLUDE)
+        return {k: v for k, v in current.items() if v != self._original.get(k)}
+
+    def is_dirty(self) -> bool:
+        return bool(self.changed_fields())
+
+    def reset_snapshot(self) -> None:
+        self._original = self.model_dump(exclude=_SNAPSHOT_EXCLUDE)
 
 
-class Model(Table):
-    pass
-
-
-class Relation(Table):
+class Relation(Model):
     _is_relation_class: ClassVar[bool] = True
+
+
+# Backwards compatibility alias — used by statements and orm/utils
+Table = Model

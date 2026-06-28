@@ -1,106 +1,38 @@
-import json
-from typing import Any, ClassVar
-
-from ..base import DataType
-from ..types import Expression
-from .column import Column
-from .datetime import Datetime
-from .number import Number
-from .object import Object
-from .record import Record
-
-
-class Null(DataType):
-    name = 'null'
-
-    def sql(self) -> str:
-        return 'null'
-
-
-class Boolean(DataType):
-    name = 'boolean'
-
-    def __init__(self, value: bool, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._value = value
-
-    def sql(self) -> str:
-        return 'true' if self._value else 'false'
-
-
-class String(DataType):
-    name = 'string'
-
-    def __init__(self, value: str, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._value = value
-
-    def sql(self) -> str:
-        value = self._value
-        if not isinstance(value, str):
-            value = str(value)
-        escaped = value.replace('\\', '\\\\').replace('"', '\\"')
-        return f'"{escaped}"'
-
-
-class Array[InnerType: Any](DataType):
-    name = 'array'
-
-    def __init__(self, *values: Expression, length: int | None = None, **kwargs):
-        super().__init__(**kwargs)
-        self.values = values
-        self.length = length
-
-    def sql(self) -> str:
-        from ..utils import render_value
-
-        return f'[{",".join(render_value(v) for v in self.values)}]'
-
-
-class Sequence[InnerType: Any](DataType):
-    name = 'sequence'
-    values: ClassVar[list[Expression]] = []
-
-    def __init__(self, items: list[Expression], length: int | None = None, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.values = items
-        self.length = length
-
-    def sql(self) -> str:
-        from ..utils import render_value
-
-        return f'[{", ".join(render_value(v) for v in self.values)}]'
-
-    def __add__(self, other: Expression) -> Expression:
-        if isinstance(other, Sequence):
-            return Sequence(self.values + other.values)
-        if isinstance(other, (list, tuple, set)):
-            return Sequence([*self.values, *other])
-        return self
-
-
-class Json(DataType):
-    name = 'json'
-
-    def __init__(self, value: dict, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self._value = value
-
-    def sql(self) -> str:
-        return json.dumps(self._value)
-
+from .array import Array
+from .boolean import Boolean
+from .bytes_ import Bytes
+from .datetime_ import Datetime
+from .duration import Duration
+from .file import File
+from .null import Null
+from .number import Decimal, Float, Int
+from .object_ import Object
+from .option import Option
+from .range_ import Range
+from .record_id import RecordID
+from .record_link import RecordLink
+from .set_ import Set, SurrealSet
+from .string import String
+from .uuid import UUID
 
 __all__ = [
     'Array',
     'Boolean',
-    'Column',
+    'Bytes',
     'Datetime',
-    'Json',
+    'Decimal',
+    'Duration',
+    'File',
+    'Float',
+    'Int',
     'Null',
-    'Number',
     'Object',
-    'Record',
-    'Record',
-    'Sequence',
+    'Option',
+    'Range',
+    'RecordID',
+    'RecordLink',
+    'Set',
     'String',
-]  # TODO: Move all types into separate files
+    'SurrealSet',
+    'UUID',
+]

@@ -1,4 +1,3 @@
-from surorm.data_model.column import Column
 from surorm.operators.geometry import (
     AllInside,
     AnyInside,
@@ -8,6 +7,7 @@ from surorm.operators.geometry import (
     NotInside,
     Outside,
 )
+from surorm.orm.column import Column
 
 
 def test_inside():

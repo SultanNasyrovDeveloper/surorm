@@ -1,4 +1,4 @@
-from surorm.data_model import Number, String
+from surorm.data_model import Int, String
 from surorm.statements import DefineField, DefineIndex, DefineTable
 
 from .models import User
@@ -43,8 +43,8 @@ def test_define_field_string_type():
     assert DefineField(User.name, String).on(User).sql() == 'DEFINE FIELD name ON TABLE user TYPE string'
 
 
-def test_define_field_number_type():
-    assert DefineField(User.age, Number).on(User).sql() == 'DEFINE FIELD age ON TABLE user TYPE number'
+def test_define_field_int_type():
+    assert DefineField(User.age, Int).on(User).sql() == 'DEFINE FIELD age ON TABLE user TYPE int'
 
 
 def test_define_field_overwrite():

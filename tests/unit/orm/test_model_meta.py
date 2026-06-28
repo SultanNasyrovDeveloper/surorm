@@ -21,12 +21,6 @@ def test_relation_registered():
     assert Likes in _RELATION_REGISTRY
 
 
-def test_relation_registry_entry_shape():
-    entry = _RELATION_REGISTRY[Likes]
-    assert 'in_' in entry
-    assert 'out' in entry
-
-
 def test_plain_model_not_registered():
     assert User not in _RELATION_REGISTRY
     assert Post not in _RELATION_REGISTRY

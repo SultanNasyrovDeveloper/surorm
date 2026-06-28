@@ -16,22 +16,26 @@ def frozen_replace(obj, **changes):
 
 
 def render(value: Expression) -> str:
+    if isinstance(value, Renderable):
+        return value.sql()
     return str(value)
 
 
 def render_value(value: object) -> str:
-    from .data_model import Boolean, Null, Number, String
+    from .data_model import Boolean, Float, Int, Null, String
 
     if isinstance(value, Renderable):
         return value.sql()
     if value is None:
-        return Null().sql()
+        return Null.to_surreal(None)
     if isinstance(value, bool):  # must precede int — bool is a subclass of int
-        return Boolean(value).sql()
-    if isinstance(value, (int, float)):
-        return Number(value).sql()
+        return Boolean.to_surreal(value)
+    if isinstance(value, int):
+        return Int.to_surreal(value)
+    if isinstance(value, float):
+        return Float.to_surreal(value)
     if isinstance(value, str):
-        return String(value).sql()
+        return String.to_surreal(value)
     if isinstance(value, (list, tuple)):
         return f'[{", ".join(render_value(v) for v in value)}]'
     if isinstance(value, dict):

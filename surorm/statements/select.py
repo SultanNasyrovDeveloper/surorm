@@ -23,6 +23,7 @@ class Select(Statement):
     _limit_clause: LimitClause | None = field(default=None)
     _start_clause: StartClause | None = field(default=None)
     _fetch_clause: FetchClause | None = field(default=None)
+    _model: type | None = field(default=None)
 
     def __init__(self, *columns, all_: bool = False):
         cols = ('*', *columns) if all_ else columns
@@ -33,13 +34,15 @@ class Select(Statement):
         object.__setattr__(self, '_limit_clause', None)
         object.__setattr__(self, '_start_clause', None)
         object.__setattr__(self, '_fetch_clause', None)
+        object.__setattr__(self, '_model', None)
 
     def __str__(self) -> str:
         return self.sql()
 
     def from_(self, table: type[Table] | str, only: bool = False) -> Select:
-        name = table.__table__ if isinstance(table, type) and issubclass(table, Table) else str(table)
-        return frozen_replace(self, _from_clause=FromClause(name, only))
+        model = table if (isinstance(table, type) and issubclass(table, Table)) else None
+        name = table.__table__ if model else str(table)
+        return frozen_replace(self, _from_clause=FromClause(name, only), _model=model)
 
     def where(self, *conditions) -> Select:
         existing = self._where_clause.conditions if self._where_clause else ()
