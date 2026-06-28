@@ -1,4 +1,4 @@
-from ..statements import Expression
+from ..types import Expression
 
 
 class MigrationOperation:

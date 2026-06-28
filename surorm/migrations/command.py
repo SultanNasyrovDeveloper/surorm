@@ -1,7 +1,7 @@
 import importlib.util
 from pathlib import Path
 
-from ..orm.session import Session
+from ..core.session import Session
 from ..statements.create import Create
 from ..statements.define import DefineField, DefineTable
 from ..statements.delete import Delete
@@ -35,7 +35,7 @@ class PerformMigrationCommand:
                 if await self._is_migration_applied(migration_app, migration_name):
                     continue
                 query = Transaction().perform(*[operation.query for operation in operations])
-                await self.session.raw_query(query.sql())
+                await self.session.execute(query)
                 await self._record_migration(migration_app, migration_name)
 
     async def downgrade(self, app: str | None = None, migration_number: str | None = None):
@@ -55,7 +55,7 @@ class PerformMigrationCommand:
                 reverse_ops = [op.reverse for op in operations if op.reverse is not None]
                 if reverse_ops:
                     query = Transaction().perform(*reverse_ops)
-                    await self.session.raw_query(query.sql())
+                    await self.session.execute(query)
                 await self._remove_migration_record(migration_app, migration_name)
 
     # ------------------------------------------------------------------
@@ -104,10 +104,10 @@ class PerformMigrationCommand:
             DefineField('migration', 'string').on(Migration).if_not_exists(True),
             (DefineField('applied_at', 'datetime').on(Migration).if_not_exists(True).default('time::now()')),
         )
-        await self.session.raw_query(query.sql())
+        await self.session.execute(query)
 
     async def _is_migration_applied(self, app: str, migration_name: str) -> bool:
-        result = await self.session.raw_query(
+        result = await self.session.execute(
             Select('id').from_(Migration).where('app = $app AND migration = $migration').limit(1),
             {'app': app, 'migration': migration_name},
         )
@@ -115,10 +115,10 @@ class PerformMigrationCommand:
         return bool(records)
 
     async def _record_migration(self, app: str, migration_name: str):
-        await self.session.raw_query(Create(Migration).set(app=app, migration=migration_name))
+        await self.session.execute(Create(Migration).set(app=app, migration=migration_name))
 
     async def _remove_migration_record(self, app: str, migration_name: str):
-        await self.session.raw_query(
+        await self.session.execute(
             Delete(Migration).where('app = $app AND migration = $migration'),
             {'app': app, 'migration': migration_name},
         )

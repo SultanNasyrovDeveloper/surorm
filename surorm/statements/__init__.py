@@ -1,4 +1,3 @@
-from ..types import Expression
 from .alias import Alias
 from .create import Create
 from .define import (
@@ -32,7 +31,6 @@ __all__ = [
     'DefineTable',
     'DefineVariable',
     'Delete',
-    'Expression',
     'Info',
     'Relate',
     'Remove',

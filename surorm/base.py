@@ -45,7 +45,7 @@ class DataType(Renderable, metaclass=ABCMeta):
         return core_schema.no_info_plain_validator_function(cls.to_python)
 
 
-class Operator(Renderable):
+class Operator(Renderable, metaclass=ABCMeta):
     def __and__(self, other: 'Operator') -> 'Operator':
         from surorm.operators.logical import And
 
