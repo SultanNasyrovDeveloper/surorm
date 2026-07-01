@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-from ..base import Statement
 from ..clause.fetch import FetchClause
 from ..clause.from_ import FromClause
 from ..clause.limit import LimitClause
@@ -12,6 +11,7 @@ from ..clause.start import StartClause
 from ..clause.where import WhereClause
 from ..orm.models import Table
 from ..utils import frozen_replace, render
+from .base import Statement
 
 
 @dataclass(frozen=True, init=False)

@@ -1,8 +1,8 @@
 from typing import Self
 
-from ..base import Statement
 from ..types import Expression
 from ..utils import render
+from .base import Statement
 
 
 class RecursivePath(Statement):

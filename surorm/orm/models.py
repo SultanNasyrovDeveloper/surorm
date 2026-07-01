@@ -10,7 +10,9 @@ from ..base import Renderable
 from ..data_model import RecordID
 
 _RELATION_REGISTRY: list[type] = []
-_SNAPSHOT_EXCLUDE = frozenset({'id'})
+_SNAPSHOT_EXCLUDE = {
+    'id',
+}
 
 
 class ModelMeta(ModelMetaclass):

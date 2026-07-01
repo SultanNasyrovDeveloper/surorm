@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ..base import Statement
 from ..clause.return_ import ReturnClause, ReturnMode
 from ..types import Expression
 from ..utils import frozen_replace, render
+from .base import Statement
 
 
 @dataclass(frozen=True, init=False)

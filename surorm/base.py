@@ -1,4 +1,5 @@
 from abc import ABCMeta, abstractmethod
+from typing import Self
 
 
 class Renderable(metaclass=ABCMeta):
@@ -13,21 +14,17 @@ class Renderable(metaclass=ABCMeta):
         return self.sql()
 
 
-class Statement(Renderable, metaclass=ABCMeta):
-    pass
-
-
 class DataType(Renderable, metaclass=ABCMeta):
     name: str
 
     @classmethod
     @abstractmethod
-    def to_surreal(cls, value) -> str:
+    def to_surreal(cls, value: Self) -> str:
         """Convert a Python value to a SurrealQL literal string."""
 
     @classmethod
     @abstractmethod
-    def to_python(cls, raw):
+    def to_python(cls, raw: str) -> object:
         """Convert a raw SurrealDB response value to a Python type."""
 
     @classmethod

@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ..base import DataType, Statement
+from ..base import DataType
 from ..orm.models import Table
 from ..orm.utils import get_table_name
 from ..types import Expression, TableType
 from ..utils import frozen_replace, render
+from .base import Statement
 
 
 @dataclass(frozen=True, init=False)

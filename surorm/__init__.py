@@ -1,9 +1,6 @@
 from .core import Result, Session, SurrealConfig, SurrealConnectionTester
 from .data_model import RecordID, RecordLink
-from .orm.field import Field
-from .orm.models import EmbeddedModel, Model, Relation
-from .orm.repository import Repository
-from .orm.traversal import CastExpression
+from .orm import CastExpression, EmbeddedModel, Field, Model, Relation, Repository
 
 
 def Record(model_class):

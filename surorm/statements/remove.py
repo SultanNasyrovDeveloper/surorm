@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-from ..base import Statement
 from ..types import Expression
 from ..utils import frozen_replace, render
+from .base import Statement
 
 type RemoveResource = Literal['namespace', 'database', 'user', 'access', 'event', 'field', 'index']
 type RemoveFrom = Literal['namespace', 'database', 'table']
