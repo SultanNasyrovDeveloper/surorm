@@ -1,15 +1,12 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING, AsyncGenerator
+from typing import AsyncGenerator
 
 from surrealdb import AsyncWsSurrealConnection
 
-from ..base import Statement
+from ..statements.base import Statement
 from .result import Result
-
-if TYPE_CHECKING:
-    pass
 
 
 class Session:
@@ -24,10 +21,10 @@ class Session:
 
     @asynccontextmanager
     async def transaction(self) -> AsyncGenerator['Session', None]:
-        await self._connection.begin()
+        id_ = await self._connection.begin()
         try:
             yield self
-            await self._connection.commit()
+            await self._connection.commit(id_)
         except Exception:
-            await self._connection.cancel()
+            await self._connection.cancel(id_)
             raise

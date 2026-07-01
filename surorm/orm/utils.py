@@ -3,7 +3,6 @@ from typing import Any
 
 from ..base import Renderable
 from ..utils import render
-from .models import Table
 
 
 @singledispatch
@@ -13,14 +12,9 @@ def get_table_name(table: Any) -> str:
 
 @get_table_name.register(type)
 def _(table: type) -> str:
-    if issubclass(table, Table):
+    if hasattr(table, '__table__'):
         return table.__table__
-    raise TypeError(f'Expected Table class, got {table}')
-
-
-@get_table_name.register(Table)
-def _(table: Table) -> str:
-    return table.__table__
+    raise TypeError(f'Expected a Model class, got {table}')
 
 
 @get_table_name.register(Renderable)

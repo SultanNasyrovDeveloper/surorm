@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from ..clause.return_ import ReturnClause, ReturnMode
 from ..clause.where import WhereClause
-from ..orm.models import Table
 from ..orm.utils import get_table_name
 from ..types import Expression
 from ..utils import frozen_replace
 from .base import Statement
+
+if TYPE_CHECKING:
+    from ..orm.models import Table
 
 
 @dataclass(frozen=True, init=False)

@@ -1,7 +1,5 @@
 # surorm
 
-Read `docs/design.md` before making any architectural decisions.
-
 ## SurrealDB Reference Skills
 
 Always read the following at the start of any session involving SurrealQL syntax, schema, or the Python SDK:

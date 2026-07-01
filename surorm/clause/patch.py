@@ -1,7 +1,13 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from ..base import Renderable
-from ..orm.models import Model
 from ..utils import render_value
 from .base import ClauseElement
+
+if TYPE_CHECKING:
+    from ..orm.models import Model
 
 
 class PatchClause(ClauseElement):

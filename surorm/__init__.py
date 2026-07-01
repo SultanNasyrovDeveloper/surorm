@@ -1,6 +1,7 @@
 from .core import Result, Session, SurrealConfig, SurrealConnectionTester
 from .data_model import RecordID, RecordLink
-from .orm import CastExpression, EmbeddedModel, Field, Model, Relation, Repository
+from .orm import CastExpression, EmbeddedModel, Field, Model, Relation
+from .repository import Repository
 
 
 def Record(model_class):

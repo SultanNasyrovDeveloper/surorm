@@ -1,15 +1,13 @@
-from __future__ import annotations
-
 from typing import Any
 
 from ..base import Renderable
 from ..operators.base import Operator
 from ..operators.comparison import Equals
+from ..orm.session import Session
 from ..statements.create import Create
 from ..statements.delete import Delete
 from ..statements.select import Select
 from ..statements.update import Update
-from .session import Session
 
 
 class Repository[Model]:
@@ -34,50 +32,50 @@ class Repository[Model]:
         return self._model_class
 
     async def get(self, id_: int | str | Renderable) -> Model | None:
-        T = self._model()
-        stmt = Select(all_=True).from_(T).where(T.id == id_)
+        model_class = self._model()
+        stmt = Select(all_=True).from_(model_class).where(model_class.id == id_)
         result = await self._session.execute(stmt)
         return result.first()
 
     async def list_(self, *where_clauses: Operator, **filters: Any) -> list[Model]:
-        T = self._model()
-        stmt = Select('*').from_(T)
+        model_class = self._model()
+        stmt = Select('*').from_(model_class)
         stmt.where(*where_clauses)
         for field, value in filters.items():
-            col = getattr(T, field)
+            col = getattr(model_class, field)
             stmt = stmt.where(Equals(col, value))
         result = await self._session.execute(stmt)
         return result.all()
 
-    async def save(self, model: Model) -> Model:
-        M = self._model()
-        if model.id is None:
-            data = model.model_dump(exclude={'id'})
-            stmt = Create(M).content(data)
+    async def save(self, instance: Model) -> Model:
+        model_class = self._model()
+        if instance.id is None:
+            data = instance.model_dump(exclude={'id'})
+            stmt = Create(model_class).content(data)
             result = await self._session.execute(stmt)
             saved = result.first()
             if saved:
-                model.id = saved.id
-            model.reset_snapshot()
-            return model
+                instance.id = saved.id
+            instance.reset_snapshot()
+            return instance
         else:
-            changed = model.changed_fields()
+            changed = instance.changed_fields()
             if changed:
-                stmt = Update(M).set(**changed).where(M.id == model.id)
+                stmt = Update(model_class).set(**changed).where(model_class.id == instance.id)
                 await self._session.execute(stmt)
-            model.reset_snapshot()
-            return model
+            instance.reset_snapshot()
+            return instance
 
-    async def update(self, model: Model, **fields) -> Model:
-        T = self._model()
-        stmt = Update(T).set(**fields).where(T.id == model.id)
+    async def update(self, instance: Model, **fields) -> Model:
+        model_class = self._model()
+        stmt = Update(model_class).set(**fields).where(model_class.id == instance.id)
         await self._session.execute(stmt)
         for k, v in fields.items():
-            setattr(model, k, v)
-        model.reset_snapshot()
-        return model
+            setattr(instance, k, v)
+        instance.reset_snapshot()
+        return instance
 
     async def delete(self, model: Model) -> None:
-        M = self._model()
-        stmt = Delete(M).where(M.id == model.id)
+        model_class = self._model()
+        stmt = Delete(model_class).where(model_class.id == model.id)
         await self._session.execute(stmt)

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from ..clause.fetch import FetchClause
 from ..clause.from_ import FromClause
@@ -9,9 +9,11 @@ from ..clause.limit import LimitClause
 from ..clause.order_by import OrderByClause
 from ..clause.start import StartClause
 from ..clause.where import WhereClause
-from ..orm.models import Table
 from ..utils import frozen_replace, render
 from .base import Statement
+
+if TYPE_CHECKING:
+    from ..orm.models import Table
 
 
 @dataclass(frozen=True, init=False)
@@ -40,7 +42,7 @@ class Select(Statement):
         return self.sql()
 
     def from_(self, table: type[Table] | str, only: bool = False) -> Select:
-        model = table if (isinstance(table, type) and issubclass(table, Table)) else None
+        model = table if (isinstance(table, type) and hasattr(table, '__table__')) else None
         name = table.__table__ if model else str(table)
         return frozen_replace(self, _from_clause=FromClause(name, only), _model=model)
 
