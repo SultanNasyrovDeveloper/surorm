@@ -1,6 +1,6 @@
 [project]
 name = "surorm"
-version = "0.0.18"
+version = "0.0.19"
 description = ""
 authors = [
     {name = "Su1tan",email = "46191469+SultanNasyrovDeveloper@users.noreply.github.com"}
@@ -9,7 +9,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.0",
-    "surrealdb>=1.0.0",
+    "surrealdb>=2.0.0",
 ]
 
 [project.scripts]
