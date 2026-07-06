@@ -15,6 +15,7 @@ from .logical import And, Not, Or
 from .math import Add, Divide, Modulo, Multiply, Power, Subtract
 from .membership import Contains, ContainsAll, ContainsAny, ContainsNone, ContainsNot, In, NotIn
 from .null import IsNone, IsNotNone, IsNotNull, IsNull
+from .search import Matches
 
 __all__ = [
     # comparison
@@ -60,4 +61,6 @@ __all__ = [
     'IsNotNone',
     'IsNotNull',
     'IsNull',
+    # search
+    'Matches',
 ]
