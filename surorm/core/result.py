@@ -1,10 +1,10 @@
-from __future__ import annotations
-
 from typing import Any
+
+from pydantic import BaseModel
 
 
 class Result:
-    def __init__(self, raw_data: Any, model: type | None = None) -> None:
+    def __init__(self, raw_data: Any, model: type[BaseModel] | None = None) -> None:
         self._raw = raw_data
         self._model = model
 
@@ -18,10 +18,11 @@ class Result:
             return self._raw
         return []
 
-    def all(self) -> list:
+    def all(self, as_: type[BaseModel] | None = None) -> list:
+        model = as_ or self._model
         records = self._records()
-        if self._model and records:
-            return [self._model.model_validate(r) for r in records]
+        if model and records:
+            return [model.model_validate(r) for r in records]
         return records
 
     def first(self):

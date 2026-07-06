@@ -37,13 +37,16 @@ class Repository[Model]:
         result = await self._session.execute(stmt)
         return result.first()
 
-    async def list_(self, *where_clauses: Operator, **filters: Any) -> list[Model]:
+    async def list_(
+        self, *where_clauses: Operator, limit: int = 10, start: int = 0, **filters: Any
+    ) -> list[Model]:
         model_class = self._model()
         stmt = Select('*').from_(model_class)
         stmt.where(*where_clauses)
         for field, value in filters.items():
             col = getattr(model_class, field)
             stmt = stmt.where(Equals(col, value))
+        stmt = stmt.limit(limit).start(start)
         result = await self._session.execute(stmt)
         return result.all()
 

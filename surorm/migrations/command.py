@@ -16,10 +16,6 @@ class PerformMigrationCommand:
         self.session: Session = session
         self.base_path: Path = base_path if isinstance(base_path, Path) else Path(base_path)
 
-    # ------------------------------------------------------------------
-    # Public interface
-    # ------------------------------------------------------------------
-
     async def upgrade(self, app: str | None = None, migration_number: str | None = None):
         if migration_number:
             assert app
@@ -58,10 +54,6 @@ class PerformMigrationCommand:
                     await self.session.execute(query)
                 await self._remove_migration_record(migration_app, migration_name)
 
-    # ------------------------------------------------------------------
-    # Discovery
-    # ------------------------------------------------------------------
-
     def discover_migrations(self) -> dict[str, list[tuple[str, list[MigrationOperation]]]]:
         migrations_registry = {}
         for root, _folders, files in self.base_path.walk(top_down=True):
@@ -92,10 +84,6 @@ class PerformMigrationCommand:
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module
-
-    # ------------------------------------------------------------------
-    # Migration history helpers
-    # ------------------------------------------------------------------
 
     async def _ensure_history_table(self):
         query = Transaction().perform(
