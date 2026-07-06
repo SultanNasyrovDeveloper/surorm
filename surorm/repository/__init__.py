@@ -11,25 +11,26 @@ from ..statements.update import Update
 
 
 class Repository[Model]:
-    _model_class: type[Model] | None = None
+    model_class: type[Model] | None = None
 
     def __init_subclass__(cls, **kwargs) -> None:
         super().__init_subclass__(**kwargs)
         for base in getattr(cls, '__orig_bases__', []):
             args = getattr(base, '__args__', None)
             if args:
-                cls._model_class = args[0]
+                cls.model_class = args[0]
                 break
 
     def __init__(self, session: Session) -> None:
         self._session = session
 
     def _model(self) -> type[Model]:
-        if self._model_class is None:
+        assert self.model_class
+        if self.model_class is None:
             raise TypeError(
                 'Repository subclass must be parameterized: class UserRepo(Repository[User]): ...'
             )
-        return self._model_class
+        return self.model_class
 
     async def get(self, id_: int | str | Renderable) -> Model | None:
         model_class = self._model()
