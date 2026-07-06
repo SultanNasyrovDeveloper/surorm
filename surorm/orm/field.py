@@ -14,6 +14,7 @@ def Field(  # noqa: N802
     computed_in: Literal['orm', 'surreal'] | None = 'orm',
     **kwargs: Any,
 ) -> FieldInfo:
+    assert computed_in
     field_info = BaseField(*args, **kwargs)
     if computed is not None:
         field_info.metadata = [*field_info.metadata, ComputedMeta(computed, computed_in)]

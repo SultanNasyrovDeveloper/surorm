@@ -1,6 +1,6 @@
 [project]
 name = "surorm"
-version = "0.0.15"
+version = "0.0.16"
 description = ""
 authors = [
     {name = "Su1tan",email = "46191469+SultanNasyrovDeveloper@users.noreply.github.com"}

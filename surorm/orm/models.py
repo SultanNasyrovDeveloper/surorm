@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import types
 from typing import Any, ClassVar, Optional, Union, get_args, get_origin, get_type_hints
 
 from pydantic import BaseModel, ConfigDict, PrivateAttr
@@ -15,6 +16,7 @@ _RELATION_REGISTRY: list[type] = []
 _SNAPSHOT_EXCLUDE = {
     'id',
 }
+_UNION_ORIGINS = (Union, types.UnionType)
 
 
 class ModelMeta(ModelMetaclass):
@@ -64,7 +66,7 @@ class ModelMeta(ModelMetaclass):
                         f"not EmbeddedModel: '{cls_name}.{field_name}'"
                     )
                 annotation = field_info.annotation
-                if not (get_origin(annotation) is Union and type(None) in get_args(annotation)):
+                if not (get_origin(annotation) in _UNION_ORIGINS and type(None) in get_args(annotation)):
                     raise TypeError(
                         f"Computed field '{cls_name}.{field_name}' must be annotated as Option[T] "
                         f'(e.g. Option[String]); got {annotation!r} which does not permit None.'
@@ -162,7 +164,7 @@ class Model(BaseModel, metaclass=ModelMeta):
     @classmethod
     def get_data_type(cls, field_name: str) -> type:
         annotation = cls.model_fields[field_name].annotation
-        if get_origin(annotation) is Union:
+        if get_origin(annotation) in _UNION_ORIGINS:
             args = [a for a in get_args(annotation) if a is not type(None)]
             annotation = args[0]
         return annotation
