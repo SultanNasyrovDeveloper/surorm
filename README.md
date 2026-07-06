@@ -176,6 +176,69 @@ DefineIndex('user_name_idx').on('user').columns('name').unique().sql()
 # 'DEFINE INDEX user_name_idx ON TABLE user COLUMNS name UNIQUE'
 ```
 
+### Computed fields
+
+A field can be derived from its siblings instead of being assigned directly, via
+`Field(computed=..., computed_in=...)`. The `computed` lambda receives the model class and builds
+an expression from its other fields (`cls.field_name`); `computed_in` picks where that expression
+is evaluated:
+
+```python
+from surorm import Field
+from surorm.data_model import String, Option
+
+class User(Model):
+    __table__ = 'user'
+    first_name: String
+    last_name: String
+    full_name: Option[String] = Field(
+        computed=lambda cls: cls.first_name + ' ' + cls.last_name, computed_in='orm'
+    )
+```
+
+- **`computed_in='orm'`** — no database column. The expression is spliced into the `SELECT` list
+  at query time, so `SELECT *` auto-expands to include it:
+
+  ```python
+  Select('*').from_(User).sql()
+  # 'SELECT *, first_name + " " + last_name as full_name FROM user'
+  ```
+
+- **`computed_in='surreal'`** — a real, server-maintained column. Restate the same expression in a
+  migration with `DefineField(...).value(...)` (migrations are hand-authored in this repo, so
+  nothing derives the `VALUE` clause automatically from the field definition):
+
+  ```python
+  from surorm.data_model import Float
+  from surorm.operators import Multiply
+  from surorm.statements import DefineField
+
+  class OrderItem(Model):
+      __table__ = 'order_item'
+      price: Float
+      quantity: Float
+      line_total: Option[Float] = Field(
+          computed=lambda cls: Multiply(cls.price, cls.quantity), computed_in='surreal'
+      )
+
+  DefineField('line_total', Float).on(OrderItem).value(Multiply(OrderItem.price, OrderItem.quantity)).sql()
+  # 'DEFINE FIELD line_total ON TABLE order_item TYPE float VALUE price * quantity'
+  ```
+
+Class-level access renders context-sensitively — aliased in a top-level `SELECT` list, bare
+everywhere else — so a computed field can be used in `.where()` / `.order_by()` without referencing
+a not-yet-projected alias:
+
+```python
+Select(User.name).from_(User).where(User.full_name == 'Alice Smith').sql()
+# "SELECT name FROM user WHERE first_name + \" \" + last_name = \"Alice Smith\""
+```
+
+Computed fields are always declared as `Option[T]`, are read-only on instances (assigning raises
+`AttributeError`), and are excluded from dirty tracking and `changed_fields()`. They can reference
+plain fields and other computed fields, with one rule: a `surreal`-computed field cannot reference
+an `orm`-computed one, since the latter has no backing column to read from at the database level.
+
 ### Embedded documents
 
 Nested, inline documents (no table, no `id`, no dirty tracking) use `EmbeddedModel`:
