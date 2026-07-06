@@ -13,7 +13,7 @@ _VALID_COMPUTED_IN = ('orm', 'surreal')
 def Field(  # noqa: N802
     *args: Any,
     computed: Callable[[type], Any] | None = None,
-    computed_in: Literal['orm', 'surreal'] | None = None,
+    computed_in: Literal['orm', 'surreal'] | None = 'orm',
     **kwargs: Any,
 ) -> FieldInfo:
     if computed is not None:
