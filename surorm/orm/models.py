@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-import typing
-from typing import Any, ClassVar, Optional, get_args
+from typing import Any, ClassVar, Optional, Union, get_args, get_origin, get_type_hints
 
 from pydantic import BaseModel, ConfigDict, PrivateAttr
 from pydantic._internal._model_construction import ModelMetaclass
@@ -49,7 +48,7 @@ class ModelMeta(ModelMetaclass):
             if getattr(R, '__table__', None) != name:
                 continue
             try:
-                hints = typing.get_type_hints(R)
+                hints = get_type_hints(R)
             except Exception:
                 continue
             in_args = get_args(hints.get('in_', None))
@@ -88,6 +87,14 @@ class Model(BaseModel, metaclass=ModelMeta):
     id: Optional[RecordID] = None
 
     _original: dict = PrivateAttr(default_factory=dict)
+
+    @classmethod
+    def get_data_type(cls, field_name: str) -> type:
+        annotation = cls.model_fields[field_name].annotation
+        if get_origin(annotation) is Union:
+            args = [a for a in get_args(annotation) if a is not type(None)]
+            annotation = args[0]
+        return annotation
 
     def model_post_init(self, __context: Any) -> None:
         self._original = self.model_dump(exclude=_SNAPSHOT_EXCLUDE)
