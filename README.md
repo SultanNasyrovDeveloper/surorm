@@ -8,7 +8,7 @@ A typed Python ORM and query builder for [SurrealDB](https://surrealdb.com), bui
 ## Features
 
 - **SurrealQL-native data types** — `String`, `Int`, `Float`, `Decimal`, `Boolean`, `Datetime`,
-  `Duration`, `Bytes`, `Array[T]`, `Set[T]`, `Object`, `Option[T]`, `Range`, `RecordID`,
+  `Duration`, `Bytes`, `Array[T]`, `Set[T]`, `Object`, `Json`, `Option[T]`, `Range`, `RecordID`,
   `RecordLink[T]`, `UUID`, `File`. Each type both declares a field's schema and knows how to
   serialize/deserialize itself to/from SurrealQL.
 - **Pydantic-backed models** — `Model` subclasses are real Pydantic v2 models (validation,

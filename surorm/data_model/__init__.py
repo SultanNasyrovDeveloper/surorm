@@ -4,6 +4,7 @@ from .bytes_ import Bytes
 from .datetime_ import Datetime
 from .duration import Duration
 from .file import File
+from .json_ import Json
 from .null import Null
 from .number import Decimal, Float, Int
 from .object_ import Object
@@ -25,6 +26,7 @@ __all__ = [
     'File',
     'Float',
     'Int',
+    'Json',
     'Null',
     'Object',
     'Option',
