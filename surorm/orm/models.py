@@ -7,6 +7,7 @@ from pydantic._internal._model_construction import ModelMetaclass
 
 from ..base import Renderable
 from ..data_model import RecordID
+from .computed import ComputedFieldDescriptor, find_computed_meta
 
 _RELATION_REGISTRY: list[type] = []
 _SNAPSHOT_EXCLUDE = {
@@ -24,15 +25,56 @@ class ModelMeta(ModelMetaclass):
     ) -> type:
         cls = super().__new__(mcs, cls_name, bases, namespace, **kwargs)
 
+        is_computed_capable = getattr(cls, '__is_computed_capable__', False)
+
+        computed_fields: dict[str, ComputedFieldDescriptor] = {}
+        if is_computed_capable:
+            for base in bases:
+                computed_fields.update(getattr(base, '__computed_fields__', {}))
+
+        newly_declared: list[ComputedFieldDescriptor] = []
+
         own_annotations = namespace.get('__annotations__', {})
         for field_name in own_annotations:
             if field_name not in cls.model_fields:
                 continue
-            from .descriptors import FieldDescriptor
+            field_info = cls.model_fields[field_name]
+            meta = find_computed_meta(field_info)
 
-            descriptor = FieldDescriptor()
-            descriptor.name = field_name
+            if meta is not None:
+                if not is_computed_capable:
+                    raise TypeError(
+                        f'Computed fields are only supported on Model (table-backed) classes, '
+                        f"not EmbeddedModel: '{cls_name}.{field_name}'"
+                    )
+                annotation = field_info.annotation
+                if not (get_origin(annotation) is Union and type(None) in get_args(annotation)):
+                    raise TypeError(
+                        f"Computed field '{cls_name}.{field_name}' must be annotated as Option[T] "
+                        f'(e.g. Option[String]); got {annotation!r} which does not permit None.'
+                    )
+                descriptor = ComputedFieldDescriptor(field_name, meta.computed, meta.computed_in)
+                computed_fields[field_name] = descriptor
+                newly_declared.append(descriptor)
+            else:
+                from .descriptors import FieldDescriptor
+
+                descriptor = FieldDescriptor()
+                descriptor.name = field_name
+
             setattr(cls, field_name, descriptor)
+
+        # Resolved after every descriptor for this class body is installed, so
+        # a computed field's lambda can reference a sibling computed field
+        # declared either before or after it in the class body. This is also
+        # where circular-reference and orm/surreal chaining-direction errors
+        # surface — at class-definition time.
+        for descriptor in newly_declared:
+            descriptor._resolve(cls)
+
+        if is_computed_capable:
+            cls.__computed_fields__ = computed_fields
+            cls.__snapshot_exclude__ = _SNAPSHOT_EXCLUDE | set(computed_fields)
 
         cls.__surreal_fields__ = {
             name: annotation for name, annotation in own_annotations.items() if name in cls.model_fields
@@ -67,6 +109,8 @@ class ModelMeta(ModelMetaclass):
 class EmbeddedModel(BaseModel, metaclass=ModelMeta):
     """Typed nested document stored inline. No table, no id, no dirty tracking."""
 
+    __is_computed_capable__: ClassVar[bool] = False
+
     def sql(self) -> str:
         from ..utils import render_value
 
@@ -81,6 +125,9 @@ Renderable.register(EmbeddedModel)
 class Model(BaseModel, metaclass=ModelMeta):
     __table__: ClassVar[str]
     __surreal_fields__: ClassVar[dict]
+    __computed_fields__: ClassVar[dict]
+    __snapshot_exclude__: ClassVar[set]
+    __is_computed_capable__: ClassVar[bool] = True
 
     model_config = ConfigDict(validate_assignment=True)
 
@@ -96,18 +143,23 @@ class Model(BaseModel, metaclass=ModelMeta):
             annotation = args[0]
         return annotation
 
+    def __setattr__(self, name: str, value: Any) -> None:
+        if name in type(self).__computed_fields__:
+            raise AttributeError(f"'{name}' is a computed field and cannot be assigned")
+        super().__setattr__(name, value)
+
     def model_post_init(self, __context: Any) -> None:
-        self._original = self.model_dump(exclude=_SNAPSHOT_EXCLUDE)
+        self._original = self.model_dump(exclude=type(self).__snapshot_exclude__)
 
     def changed_fields(self) -> dict:
-        current = self.model_dump(exclude=_SNAPSHOT_EXCLUDE)
+        current = self.model_dump(exclude=type(self).__snapshot_exclude__)
         return {k: v for k, v in current.items() if v != self._original.get(k)}
 
     def is_dirty(self) -> bool:
         return bool(self.changed_fields())
 
     def reset_snapshot(self) -> None:
-        self._original = self.model_dump(exclude=_SNAPSHOT_EXCLUDE)
+        self._original = self.model_dump(exclude=type(self).__snapshot_exclude__)
 
 
 class Relation(Model):

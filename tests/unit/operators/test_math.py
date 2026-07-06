@@ -24,3 +24,15 @@ def test_power():
 
 def test_modulo():
     assert Modulo('count', Int(2)).sql() == 'count % 2'
+
+
+def test_operator_add_chaining():
+    operation = Add('a', Int(1)) + Add('b', Int(2))
+    assert isinstance(operation, Add)
+    assert operation.sql() == 'a + 1 + b + 2'
+
+
+def test_operator_radd_with_literal():
+    operation = 5 + Add('a', Int(1))
+    assert isinstance(operation, Add)
+    assert operation.sql() == '5 + a + 1'

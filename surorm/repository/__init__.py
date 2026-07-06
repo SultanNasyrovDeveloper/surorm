@@ -54,7 +54,7 @@ class Repository[Model]:
     async def save(self, instance: Model) -> Model:
         model_class = self._model()
         if instance.id is None:
-            data = instance.model_dump(exclude={'id'})
+            data = instance.model_dump(exclude=type(instance).__snapshot_exclude__)
             stmt = Create(model_class).content(data)
             result = await self._session.execute(stmt)
             saved = result.first()

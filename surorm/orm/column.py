@@ -1,5 +1,5 @@
 from ..base import Renderable
-from ..operators import And, Equals, Greater, GreaterOrEqual, Less, LessOrEqual, NotEquals, Or
+from ..operators import Add, And, Equals, Greater, GreaterOrEqual, Less, LessOrEqual, NotEquals, Or
 
 
 class Column(Renderable):
@@ -29,6 +29,12 @@ class Column(Renderable):
 
     def __or__(self, other: Renderable) -> Or:
         return Or(self, other)
+
+    def __add__(self, other: Renderable) -> Add:
+        return Add(self, other)
+
+    def __radd__(self, other: Renderable) -> Add:
+        return Add(other, self)
 
     def sql(self) -> str:
         return self.name

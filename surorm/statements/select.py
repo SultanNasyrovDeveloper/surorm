@@ -63,7 +63,7 @@ class Select(Statement):
         return frozen_replace(self, _order_by_clause=OrderByClause(*columns, direction=direction))
 
     def sql(self) -> str:
-        parts = ['SELECT', ', '.join(render(c) for c in self._columns)]
+        parts = ['SELECT', ', '.join(self._render_column(c) for c in self._columns)]
         if self._from_clause:
             parts.append(self._from_clause.sql())
         if self._where_clause:
@@ -77,3 +77,19 @@ class Select(Statement):
         if self._fetch_clause:
             parts.append(self._fetch_clause.sql())
         return ' '.join(parts)
+
+    def _render_column(self, column) -> str:
+        from ..orm.computed import ComputedColumn
+        from .alias import Alias
+
+        if isinstance(column, str) and column == '*':
+            rendered = ['*']
+            if self._model is not None:
+                for descriptor in self._model.__computed_fields__.values():
+                    if descriptor.computed_in == 'orm':
+                        expr = descriptor._resolve(self._model)
+                        rendered.append(Alias(descriptor.name, expr).sql())
+            return ', '.join(rendered)
+        if isinstance(column, ComputedColumn):
+            return column.as_select_sql()
+        return render(column)

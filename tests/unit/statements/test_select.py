@@ -1,6 +1,20 @@
+from surorm.data_model import String
+from surorm.data_model.option import Option
+from surorm.orm.field import Field
+from surorm.orm.models import Model
 from surorm.statements import Select
 
 from .models import User
+
+
+class Contact(Model):
+    __table__ = 'contact'
+    first_name: String
+    last_name: String
+    full_name: Option[String] = Field(
+        computed=lambda cls: cls.first_name + ' ' + cls.last_name, computed_in='orm'
+    )
+    slug: Option[String] = Field(computed=lambda cls: cls.first_name, computed_in='surreal')
 
 
 def test_basic_columns_from_table():
@@ -74,3 +88,45 @@ def test_immutable_where_does_not_affect_base():
     with_where = base.where(User.age > 18)
     assert 'WHERE' not in base.sql()
     assert 'WHERE age > 18' in with_where.sql()
+
+
+# --- computed fields ---
+
+
+def test_select_star_auto_expands_orm_computed_fields():
+    assert (
+        Select('*').from_(Contact).sql() == 'SELECT *, first_name + " " + last_name as full_name FROM contact'
+    )
+
+
+def test_select_all_true_auto_expands_orm_computed_fields():
+    assert (
+        Select(all_=True).from_(Contact).sql()
+        == 'SELECT *, first_name + " " + last_name as full_name FROM contact'
+    )
+
+
+def test_select_star_does_not_expand_surreal_computed_fields():
+    assert 'slug' not in Select('*').from_(Contact).sql()
+
+
+def test_select_star_with_extra_columns_combines_correctly():
+    assert (
+        Select('*', Contact.last_name).from_(Contact).sql()
+        == 'SELECT *, first_name + " " + last_name as full_name, last_name FROM contact'
+    )
+
+
+def test_select_explicit_computed_column_gets_aliased():
+    assert (
+        Select(Contact.full_name).from_(Contact).sql()
+        == 'SELECT first_name + " " + last_name as full_name FROM contact'
+    )
+
+
+def test_select_surreal_computed_column_renders_as_plain_column():
+    assert Select(Contact.slug).from_(Contact).sql() == 'SELECT slug FROM contact'
+
+
+def test_select_wildcard_without_from_does_not_crash():
+    assert Select('*').sql() == 'SELECT *'

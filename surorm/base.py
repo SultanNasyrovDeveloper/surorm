@@ -58,6 +58,16 @@ class Operator(Renderable, metaclass=ABCMeta):
 
         return Not(self)
 
+    def __add__(self, other: 'Operator') -> 'Operator':
+        from surorm.operators.math import Add
+
+        return Add(self, other)
+
+    def __radd__(self, other: 'Operator') -> 'Operator':
+        from surorm.operators.math import Add
+
+        return Add(other, self)
+
 
 class Function(Renderable, metaclass=ABCMeta):
     name: str

@@ -145,6 +145,7 @@ class DefineField(Statement):
     _type: type[DataType] | Expression = field(default=None)
     _table: str | type[Table] | None = field(default=None)
     _is_flexible: bool = field(default=False)
+    _value: Expression | None = field(default=None)
     _default: Expression | None = field(default=None)
     _overwrite: bool = field(default=False)
     _if_not_exists: bool = field(default=False)
@@ -155,6 +156,7 @@ class DefineField(Statement):
         object.__setattr__(self, '_type', type_)
         object.__setattr__(self, '_table', None)
         object.__setattr__(self, '_is_flexible', False)
+        object.__setattr__(self, '_value', None)
         object.__setattr__(self, '_default', None)
         object.__setattr__(self, '_overwrite', False)
         object.__setattr__(self, '_if_not_exists', False)
@@ -165,6 +167,9 @@ class DefineField(Statement):
 
     def type(self, type_: type[DataType] | Expression, is_flexible: bool = False) -> DefineField:
         return frozen_replace(self, _type=type_, _is_flexible=is_flexible)
+
+    def value(self, expression: Expression) -> DefineField:
+        return frozen_replace(self, _value=expression)
 
     def default(self, expression: Expression) -> DefineField:
         return frozen_replace(self, _default=expression)
@@ -191,6 +196,8 @@ class DefineField(Statement):
         if self._is_flexible:
             parts.append('FLEXIBLE')
         parts.append(f'TYPE {type_name}')
+        if self._value is not None:
+            parts.append(f'VALUE {render(self._value)}')
         if self._default is not None:
             parts.append(f'DEFAULT {render(self._default)}')
         if self._comment:

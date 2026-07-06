@@ -68,6 +68,27 @@ def test_define_field_with_default():
     )
 
 
+def test_define_field_with_value():
+    assert (
+        DefineField(User.name, String).on(User).value(String('Alice')).sql()
+        == 'DEFINE FIELD name ON TABLE user TYPE string VALUE "Alice"'
+    )
+
+
+def test_define_field_with_value_expression():
+    assert (
+        DefineField(User.name, String).on(User).value(User.age).sql()
+        == 'DEFINE FIELD name ON TABLE user TYPE string VALUE age'
+    )
+
+
+def test_define_field_value_and_default_together_ordering():
+    assert (
+        DefineField(User.name, String).on(User).value(User.age).default(String('Alice')).sql()
+        == 'DEFINE FIELD name ON TABLE user TYPE string VALUE age DEFAULT "Alice"'
+    )
+
+
 def test_define_field_flexible():
     assert (
         DefineField(User.name, String).on(User).type(String, is_flexible=True).sql()
