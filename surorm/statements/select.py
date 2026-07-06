@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Literal
 
 from ..clause.fetch import FetchClause
 from ..clause.from_ import FromClause
+from ..clause.group import GroupByClause
 from ..clause.limit import LimitClause
 from ..clause.order_by import OrderByClause
 from ..clause.start import StartClause
@@ -25,12 +26,14 @@ class Select(Statement):
     _limit_clause: LimitClause | None = field(default=None)
     _start_clause: StartClause | None = field(default=None)
     _fetch_clause: FetchClause | None = field(default=None)
+    _group_by_clause: GroupByClause | None = field(default=None)
     _model: type | None = field(default=None)
 
     def __init__(self, *columns, all_: bool = False):
         cols = ('*', *columns) if all_ else columns
         object.__setattr__(self, '_columns', cols)
         object.__setattr__(self, '_from_clause', None)
+        object.__setattr__(self, '_group_by_clause', None)
         object.__setattr__(self, '_where_clause', None)
         object.__setattr__(self, '_order_by_clause', None)
         object.__setattr__(self, '_limit_clause', None)
@@ -59,6 +62,14 @@ class Select(Statement):
     def fetch(self, *columns) -> Select:
         return frozen_replace(self, _fetch_clause=FetchClause(*columns))
 
+    def group_by(self, *columns, all_: bool = False) -> Select:
+        total_columns = set(columns)
+        is_all = False
+        if self._group_by_clause:
+            columns |= self._group_by_clause.columns
+            is_all = any([all_, self._group_by_clause.all_])
+        return frozen_replace(self, _group_by_clause=GroupByClause(*total_columns, all_=is_all))
+
     def order_by(self, *columns, direction: Literal['ASC', 'DESC'] = 'ASC') -> Select:
         return frozen_replace(self, _order_by_clause=OrderByClause(*columns, direction=direction))
 
@@ -68,6 +79,8 @@ class Select(Statement):
             parts.append(self._from_clause.sql())
         if self._where_clause:
             parts.append(self._where_clause.sql())
+        if self._group_by_clause:
+            parts.append(self._group_by_clause.sql())
         if self._order_by_clause:
             parts.append(self._order_by_clause.sql())
         if self._limit_clause:
