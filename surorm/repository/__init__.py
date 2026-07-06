@@ -1,11 +1,13 @@
 from typing import Any
 
 from ..base import Renderable
+from ..core.result import Result
 from ..data_model import RecordID
 from ..operators.base import Operator
 from ..operators.comparison import Equals
 from ..orm.models import Relation
 from ..orm.session import Session
+from ..statements.base import Statement
 from ..statements.create import Create
 from ..statements.delete import Delete
 from ..statements.relation import Relate
@@ -35,9 +37,12 @@ class Repository[Model]:
             )
         return self.model_class
 
+    async def execute(self, stmt: Statement, variables: dict | None = None) -> Result:
+        return await self._session.execute(stmt, variables)
+
     async def create(self, data: dict) -> Model | None:
         query = Create(self._model()).content(data).return_('after')
-        result = await self._session.execute(query)
+        result = await self.execute(query)
         return result.first()
 
     async def relate(
@@ -47,13 +52,13 @@ class Repository[Model]:
         if fields:
             stmt = stmt.set(**fields)
         stmt = stmt.return_('after')
-        result = await self._session.execute(stmt)
+        result = await self.execute(stmt)
         return result.first()
 
     async def get(self, id_: int | str | Renderable) -> Model | None:
         model_class = self._model()
         stmt = Select(all_=True).from_(model_class).where(model_class.id == RecordID(model_class, str(id_)))
-        result = await self._session.execute(stmt)
+        result = await self.execute(stmt)
         return result.first()
 
     async def list_(
@@ -64,9 +69,12 @@ class Repository[Model]:
         stmt.where(*where_clauses)
         for field, value in filters.items():
             col = getattr(model_class, field)
+            data_type = model_class.get_data_type(field)
+            if not isinstance(value, data_type):
+                value = data_type.to_python(value)
             stmt = stmt.where(Equals(col, value))
         stmt = stmt.limit(limit).start(start)
-        result = await self._session.execute(stmt)
+        result = await self.execute(stmt)
         return result.all()
 
     async def save(self, instance: Model) -> Model:
@@ -74,7 +82,7 @@ class Repository[Model]:
         if instance.id is None:
             data = instance.model_dump(exclude=type(instance).__snapshot_exclude__)
             stmt = Create(model_class).content(data)
-            result = await self._session.execute(stmt)
+            result = await self.execute(stmt)
             saved = result.first()
             if saved:
                 instance.id = saved.id
@@ -84,14 +92,14 @@ class Repository[Model]:
             changed = instance.changed_fields()
             if changed:
                 stmt = Update(model_class).set(**changed).where(model_class.id == instance.id)
-                await self._session.execute(stmt)
+                await self.execute(stmt)
             instance.reset_snapshot()
             return instance
 
     async def update(self, instance: Model, **fields) -> Model:
         model_class = self._model()
         stmt = Update(model_class).set(**fields).where(model_class.id == instance.id)
-        await self._session.execute(stmt)
+        await self.execute(stmt)
         for k, v in fields.items():
             setattr(instance, k, v)
         instance.reset_snapshot()
@@ -100,4 +108,4 @@ class Repository[Model]:
     async def delete(self, model: Model) -> None:
         model_class = self._model()
         stmt = Delete(model_class).where(model_class.id == model.id)
-        await self._session.execute(stmt)
+        await self.execute(stmt)
