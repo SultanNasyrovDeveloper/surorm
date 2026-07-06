@@ -4,6 +4,7 @@ from pydantic import GetCoreSchemaHandler
 from pydantic_core import core_schema
 
 from ..base import DataType
+from ..orm.utils import get_table_name
 
 
 class RecordID(str, DataType):
@@ -12,8 +13,9 @@ class RecordID(str, DataType):
     _id: str
 
     def __new__(cls, table: str, id_: str):
-        instance = str.__new__(cls, f'{table}:{id_}')
-        object.__setattr__(instance, '_table', table)
+        table_name = get_table_name(table)
+        instance = str.__new__(cls, f'{table_name}:{id_}')
+        object.__setattr__(instance, '_table', table_name)
         object.__setattr__(instance, '_id', id_)
         return instance
 

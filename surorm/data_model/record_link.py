@@ -11,9 +11,9 @@ def _make_record_link_subclass(target_model):
     """Return a parameterized RecordLink subclass for target_model."""
 
     def _get_pydantic_core_schema(cls, source_type, handler: GetCoreSchemaHandler):
-        record_id_schema = handler(RecordID)
+        record_id_schema = handler.generate_schema(RecordID)
         try:
-            model_schema = handler(target_model)
+            model_schema = handler.generate_schema(target_model)
         except Exception:
             model_schema = core_schema.any_schema()
         return core_schema.union_schema([record_id_schema, model_schema])

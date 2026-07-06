@@ -40,6 +40,9 @@ class Repository[Model]:
     async def execute(self, stmt: Statement, variables: dict | None = None) -> Result:
         return await self._session.execute(stmt, variables)
 
+    async def execute_many(self, *stmts: Statement, variables: dict | None = None) -> list[Result]:
+        return await self._session.execute_many(*stmts, variables=variables)
+
     async def create(self, data: dict) -> Model | None:
         query = Create(self._model()).content(data).return_('after')
         result = await self.execute(query)

@@ -146,19 +146,87 @@ await repo.delete(user)                               # DELETE
 
 ### Relations and graph traversal
 
-Edge tables are declared with `Relation` instead of `Model`:
+SurrealDB relations are edges: separate records that live on their own table and link two other
+records together with `RELATE`. surorm supports them in three ways — declaring the edge table,
+building/executing `RELATE` statements, and storing direct references with `RecordLink`.
+
+#### Declaring an edge table
+
+Subclass `Relation` instead of `Model`. `in_` and `out` document the endpoint types; extra fields
+become properties on the edge itself:
 
 ```python
 from surorm import Relation
-from surorm.statements import Relate
+from surorm.data_model import Int
 
 class Likes(Relation):
     __table__ = 'likes'
     in_: User
     out: Post
+    rating: Int
+```
+
+Optionally define the table's schema (`FROM`/`TO` constrain which tables the edge can connect):
+
+```python
+from surorm.statements import DefineTable
+
+DefineTable(Likes).type('relation', from_='user', to='post').sql()
+# 'DEFINE TABLE likes SCHEMALESS TYPE RELATION FROM user TO post'
+```
+
+#### Creating a relation
+
+Build a `RELATE` statement directly with `Relate`:
+
+```python
+from surorm.statements import Relate
 
 Relate('likes').from_(user.id).to(post.id).sql()
 # 'RELATE user:alice->likes->post:1'
+
+Relate('likes').from_(user.id).to(post.id).set(rating=5).return_('after').sql()
+# 'RELATE user:alice->likes->post:1 SET rating = 5 RETURN AFTER'
+```
+
+`.from_()` and `.to()` each accept multiple records, which relates every source to every target:
+
+```python
+Relate('likes').from_(alice.id, bob.id).to(post.id).sql()
+# 'RELATE [user:alice,user:bob]->likes->post:1'
+```
+
+`.set(**fields)` and `.content(dict)` are mutually exclusive — whichever is called last wins.
+
+Or use `Repository.relate()`, which takes model instances instead of raw IDs and executes the
+statement immediately:
+
+```python
+repo = UserRepository(session)
+await repo.relate(user, Likes, post, rating=5)
+# RELATE user:alice->likes->post:1 SET rating = 5 RETURN AFTER
+```
+
+#### Storing a direct reference with `RecordLink`
+
+For a plain "points to one other record" field (as opposed to a many-to-many edge), use
+`RecordLink[T]` on a regular `Model`:
+
+```python
+from surorm.data_model import RecordLink, String
+
+class Post(Model):
+    __table__ = 'post'
+    title: String
+    author: RecordLink[User]
+```
+
+`author` holds a `RecordID` at rest. Add `.fetch()` to a `Select` to have SurrealDB resolve it into
+the full `User` record instead:
+
+```python
+Select('*').from_(Post).fetch(Post.author).sql()
+# 'SELECT * FROM post FETCH author'
 ```
 
 ### Schema definitions
