@@ -29,8 +29,9 @@ class Result:
             return [model.model_validate(r) for r in records]
         return records
 
-    def first(self):
-        items = self.all()
+    def first(self, as_: type[BaseModel] | None = None):
+        items = self.all(as_)
+        # TODO: Do not validate everything in order to get first
         return items[0] if items else None
 
     def raw(self) -> SurrealQueryReturn:
