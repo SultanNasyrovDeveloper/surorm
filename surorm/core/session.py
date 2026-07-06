@@ -13,9 +13,9 @@ class Session:
     def __init__(self, connection: AsyncWsSurrealConnection) -> None:
         self._connection = connection
 
-    async def execute(self, stmt: Statement, vars: dict | None = None) -> Result:
+    async def execute(self, stmt: Statement, variables: dict | None = None) -> Result:
         sql = stmt.sql()
-        raw = await self._connection.query(sql, vars) if vars else await self._connection.query(sql)
+        raw = await self._connection.query(sql, vars=variables)
         model = getattr(stmt, '_model', None)
         return Result(raw, model=model)
 

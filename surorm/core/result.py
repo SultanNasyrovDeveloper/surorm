@@ -2,9 +2,11 @@ from typing import Any
 
 from pydantic import BaseModel
 
+SurrealQueryReturn = Any | list[Any] | dict[str, Any]
+
 
 class Result:
-    def __init__(self, raw_data: Any, model: type[BaseModel] | None = None) -> None:
+    def __init__(self, raw_data: SurrealQueryReturn, model: type[BaseModel] | None = None) -> None:
         self._raw = raw_data
         self._model = model
 
@@ -16,6 +18,8 @@ class Result:
             if isinstance(first, dict) and 'result' in first:
                 return first['result'] or []
             return self._raw
+        if isinstance(self._raw, dict):
+            return [self._raw]
         return []
 
     def all(self, as_: type[BaseModel] | None = None) -> list:
@@ -28,6 +32,9 @@ class Result:
     def first(self):
         items = self.all()
         return items[0] if items else None
+
+    def raw(self) -> SurrealQueryReturn:
+        return self._raw
 
     def dicts(self) -> list[dict]:
         return self._records()

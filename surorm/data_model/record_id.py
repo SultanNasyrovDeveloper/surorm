@@ -8,6 +8,8 @@ from ..base import DataType
 
 class RecordID(str, DataType):
     name = 'record'
+    _table: str
+    _id: str
 
     def __new__(cls, table: str, id_: str):
         instance = str.__new__(cls, f'{table}:{id_}')

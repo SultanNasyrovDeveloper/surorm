@@ -1,6 +1,7 @@
 from typing import Any
 
 from ..base import Renderable
+from ..data_model import RecordID
 from ..operators.base import Operator
 from ..operators.comparison import Equals
 from ..orm.session import Session
@@ -34,7 +35,7 @@ class Repository[Model]:
 
     async def get(self, id_: int | str | Renderable) -> Model | None:
         model_class = self._model()
-        stmt = Select(all_=True).from_(model_class).where(model_class.id == id_)
+        stmt = Select(all_=True).from_(model_class).where(model_class.id == RecordID(model_class, str(id_)))
         result = await self._session.execute(stmt)
         return result.first()
 
