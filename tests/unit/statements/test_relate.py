@@ -46,3 +46,29 @@ def test_immutable_from_does_not_affect_base():
     with_from_other = base.from_(RecordID('user', 'bob'))
     assert 'alice' not in with_from_other.sql()
     assert 'bob' not in with_from.sql()
+
+
+def test_relate_with_set():
+    assert (
+        Relate('likes').from_(RecordID('user', 'alice')).to(RecordID('post', '1')).set(rating=5).sql()
+        == 'RELATE user:alice->likes->post:1 SET rating = 5'
+    )
+
+
+def test_relate_with_content():
+    assert (
+        Relate('likes')
+        .from_(RecordID('user', 'alice'))
+        .to(RecordID('post', '1'))
+        .content({'rating': 5})
+        .sql()
+        == 'RELATE user:alice->likes->post:1 CONTENT { rating: 5 }'
+    )
+
+
+def test_relate_set_and_content_are_mutually_exclusive():
+    stmt = Relate('likes').from_(RecordID('user', 'alice')).to(RecordID('post', '1'))
+    set_then_content = stmt.set(rating=5).content({'rating': 1}).sql()
+    assert set_then_content == 'RELATE user:alice->likes->post:1 CONTENT { rating: 1 }'
+    content_then_set = stmt.content({'rating': 1}).set(rating=5).sql()
+    assert content_then_set == 'RELATE user:alice->likes->post:1 SET rating = 5'

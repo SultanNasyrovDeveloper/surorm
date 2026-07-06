@@ -4,9 +4,11 @@ from ..base import Renderable
 from ..data_model import RecordID
 from ..operators.base import Operator
 from ..operators.comparison import Equals
+from ..orm.models import Relation
 from ..orm.session import Session
 from ..statements.create import Create
 from ..statements.delete import Delete
+from ..statements.relation import Relate
 from ..statements.select import Select
 from ..statements.update import Update
 
@@ -32,6 +34,21 @@ class Repository[Model]:
                 'Repository subclass must be parameterized: class UserRepo(Repository[User]): ...'
             )
         return self.model_class
+
+    async def create(self, data: dict) -> Model | None:
+        query = Create(self._model()).content(data).return_('after')
+        result = await self._session.execute(query)
+        return result.first()
+
+    async def relate(
+        self, from_: Any, relation_class: type[Relation], to_: Any, **fields: Any
+    ) -> dict | None:
+        stmt = Relate(relation_class.__table__).from_(from_.id).to(to_.id)
+        if fields:
+            stmt = stmt.set(**fields)
+        stmt = stmt.return_('after')
+        result = await self._session.execute(stmt)
+        return result.first()
 
     async def get(self, id_: int | str | Renderable) -> Model | None:
         model_class = self._model()
