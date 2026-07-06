@@ -7,7 +7,9 @@ from pydantic._internal._model_construction import ModelMetaclass
 
 from ..base import Renderable
 from ..data_model import RecordID
+from .column import Column
 from .computed import ComputedFieldDescriptor, find_computed_meta
+from .descriptors import FieldDescriptor
 
 _RELATION_REGISTRY: list[type] = []
 _SNAPSHOT_EXCLUDE = {
@@ -25,6 +27,21 @@ class ModelMeta(ModelMetaclass):
     ) -> type:
         cls = super().__new__(mcs, cls_name, bases, namespace, **kwargs)
 
+        own_annotations = namespace.get('__annotations__', {})
+        needs_rebuild = False
+        for field_name, field_info in cls.model_fields.items():
+            if field_name in own_annotations or not isinstance(field_info.default, Column):
+                continue
+            for base in cls.__mro__[1:]:
+                raw = base.__dict__.get(field_name)
+                if isinstance(raw, (FieldDescriptor, ComputedFieldDescriptor)):
+                    field_info.default = raw.default
+                    field_info.default_factory = raw.default_factory
+                    needs_rebuild = True
+                    break
+        if needs_rebuild:
+            cls.model_rebuild(force=True)
+
         is_computed_capable = getattr(cls, '__is_computed_capable__', False)
 
         computed_fields: dict[str, ComputedFieldDescriptor] = {}
@@ -34,7 +51,6 @@ class ModelMeta(ModelMetaclass):
 
         newly_declared: list[ComputedFieldDescriptor] = []
 
-        own_annotations = namespace.get('__annotations__', {})
         for field_name in own_annotations:
             if field_name not in cls.model_fields:
                 continue
@@ -57,10 +73,18 @@ class ModelMeta(ModelMetaclass):
                 computed_fields[field_name] = descriptor
                 newly_declared.append(descriptor)
             else:
-                from .descriptors import FieldDescriptor
-
                 descriptor = FieldDescriptor()
                 descriptor.name = field_name
+
+            # Installing the descriptor below overwrites this class's raw
+            # attribute for field_name. If a subclass never redeclares this
+            # field, pydantic re-derives its inherited default by reading
+            # that raw attribute — which would then evaluate the descriptor's
+            # class-level __get__ (a Column) instead of the real default.
+            # Stash the real default on the descriptor so __new__ can restore
+            # it for any subclass that hits this.
+            descriptor.default = field_info.default
+            descriptor.default_factory = field_info.default_factory
 
             setattr(cls, field_name, descriptor)
 

@@ -44,11 +44,7 @@ class FakeSession:
 def test_save_create_excludes_computed_fields_from_content():
     session = FakeSession()
     repo = ContactRepository(session)
-    # id=None passed explicitly: a pre-existing, unrelated bug (present on
-    # master before this feature) means the OMITTED default for `id` resolves
-    # to a Column object instead of None, which would wrongly route save()
-    # into the UPDATE branch instead of CREATE.
-    contact = Contact(first_name='John', last_name='Doe', age=30, id=None)
+    contact = Contact(first_name='John', last_name='Doe', age=30)
 
     asyncio.run(repo.save(contact))
 
