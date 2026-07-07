@@ -64,10 +64,9 @@ class Select(Statement):
 
     def group_by(self, *columns, all_: bool = False) -> Select:
         total_columns = set(columns)
-        is_all = False
+        is_all = all_
         if self._group_by_clause:
             columns |= self._group_by_clause.columns
-            is_all = any([all_, self._group_by_clause.all_])
         return frozen_replace(self, _group_by_clause=GroupByClause(*total_columns, all_=is_all))
 
     def order_by(self, *columns, direction: Literal['ASC', 'DESC'] = 'ASC') -> Select:

@@ -10,5 +10,6 @@ class GroupByClause(ClauseElement):
     def sql(self) -> str:
         if self.all_:
             return 'GROUP ALL'
+        assert self.columns
         columns = ', '.join(column.sql() for column in self.columns)
         return f'GROUP BY {columns}'
